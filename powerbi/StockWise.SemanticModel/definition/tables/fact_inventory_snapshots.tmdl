@@ -1,0 +1,152 @@
+table fact_inventory_snapshots
+	lineageTag: 183f46a0-eaa2-579a-a2f8-2bd8565b1627
+
+	column snapshot_id
+		dataType: int64
+		isKey
+		formatString: 0
+		lineageTag: ea3166e5-d414-5e0f-88e2-d9a404e3c064
+		summarizeBy: sum
+		sourceColumn: snapshot_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column date_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 18db0b08-bb1f-5d7b-9993-0af8713f44b5
+		summarizeBy: none
+		sourceColumn: date_key
+
+	column snapshot_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: bb0f3128-a691-5936-a782-cdd7417ef0e4
+		summarizeBy: none
+		sourceColumn: snapshot_date
+
+		variation Variation
+			isDefault
+			relationship: 79eb863b-7838-494c-9ea1-1c514f93bdba
+			defaultHierarchy: LocalDateTable_2ad7aa16-bd25-43eb-8577-d6140502c199.'Date Hierarchy'
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column warehouse_id
+		dataType: int64
+		formatString: 0
+		lineageTag: dcd18153-5b69-560e-b226-e3df4720d622
+		summarizeBy: none
+		sourceColumn: warehouse_id
+
+	column product_id
+		dataType: int64
+		formatString: 0
+		lineageTag: abf4f4bc-90ff-50fa-bf3f-cc52969784de
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column quantity_on_hand
+		dataType: int64
+		formatString: #,##0
+		lineageTag: a83e19fc-27cf-5628-aa97-d7da12669916
+		summarizeBy: sum
+		sourceColumn: quantity_on_hand
+
+	column quantity_reserved
+		dataType: int64
+		formatString: #,##0
+		lineageTag: 341aafe8-0359-5954-8908-01dbfa531531
+		summarizeBy: sum
+		sourceColumn: quantity_reserved
+
+	column available_stock
+		dataType: int64
+		formatString: #,##0
+		lineageTag: cd653e30-fa0c-5a92-8a81-c78b0780ca16
+		summarizeBy: sum
+		sourceColumn: available_stock
+
+	column quantity_on_order
+		dataType: int64
+		formatString: #,##0
+		lineageTag: aa4eea5d-bdc7-5cb5-9a77-56a147701f9e
+		summarizeBy: sum
+		sourceColumn: quantity_on_order
+
+	column inventory_position
+		dataType: int64
+		formatString: #,##0
+		lineageTag: 5be8dfc7-efaa-5a55-93eb-365d3ccfe966
+		summarizeBy: sum
+		sourceColumn: inventory_position
+
+	column unit_cost
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: 27dbc8b2-c0cc-5f3d-8f2c-755b0686927e
+		summarizeBy: sum
+		sourceColumn: unit_cost
+
+		annotation SummarizationSetBy = Automatic
+
+	column stock_value
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: 2fcb2d1c-b84f-59dc-b1fe-41b2c934206f
+		summarizeBy: sum
+		sourceColumn: stock_value
+
+	column last_receipt_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 1594670e-c6b5-54c4-8bb8-065af2c6408c
+		summarizeBy: none
+		sourceColumn: last_receipt_date
+
+		variation Variation
+			isDefault
+			relationship: 0e15390e-c713-402c-b8d5-d4241d8aa095
+			defaultHierarchy: LocalDateTable_090a18ab-3ff5-4916-85bf-e9dff9b68a49.'Date Hierarchy'
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column last_sale_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: ada43542-b774-547b-afb9-83ce691811d5
+		summarizeBy: none
+		sourceColumn: last_sale_date
+
+		variation Variation
+			isDefault
+			relationship: 4f5e2a69-486f-43bf-824d-322e8c0bcaad
+			defaultHierarchy: LocalDateTable_ee9dd716-7df9-4fc1-89cc-73dc2b9a8959.'Date Hierarchy'
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column days_since_last_receipt_approx
+		dataType: int64
+		formatString: #,##0
+		lineageTag: a1491696-2b30-57c3-be05-dd05a6033db0
+		summarizeBy: sum
+		sourceColumn: days_since_last_receipt_approx
+
+		annotation SummarizationSetBy = Automatic
+
+	column ageing_bucket_approx
+		dataType: string
+		lineageTag: 21718b71-70f6-56f7-9e69-41a3884ff91d
+		summarizeBy: none
+		sourceColumn: ageing_bucket_approx
+
+	partition fact_inventory_snapshots = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("C:\Users\QUIKCARE COMPUTERS\OneDrive\Desktop\StockWise — Inventory Intelligence & Replenishment\outputs\powerbi_data\fact_inventory_snapshots.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"snapshot_id", Int64.Type}, {"date_key", Int64.Type}, {"snapshot_date", type date}, {"warehouse_id", Int64.Type}, {"product_id", Int64.Type}, {"quantity_on_hand", Int64.Type}, {"quantity_reserved", Int64.Type}, {"available_stock", Int64.Type}, {"quantity_on_order", Int64.Type}, {"inventory_position", Int64.Type}, {"unit_cost", type number}, {"stock_value", type number}, {"last_receipt_date", type date}, {"last_sale_date", type date}, {"days_since_last_receipt_approx", Int64.Type}, {"ageing_bucket_approx", type text}}, "en-US")
+				in
+				    Typed
+

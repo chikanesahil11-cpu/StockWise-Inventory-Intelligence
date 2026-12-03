@@ -1,0 +1,37 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.5.0/schema.json",
+  "name": "p1_kpi2_2",
+  "position": {
+    "x": 268,
+    "y": 210,
+    "z": 311,
+    "height": 82,
+    "width": 240,
+    "tabOrder": 311
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "90-Day Annualized Turnover"
+                }
+              },
+              "queryRef": "_Measures.90-Day Annualized Turnover",
+              "nativeQueryRef": "90-Day Annualized Turnover"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

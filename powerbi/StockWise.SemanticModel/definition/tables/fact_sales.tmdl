@@ -1,0 +1,136 @@
+table fact_sales
+	lineageTag: bbb2ef7c-6c5c-5f04-8aa4-4c2b850569fa
+
+	column sale_id
+		dataType: int64
+		isKey
+		formatString: 0
+		lineageTag: b4e6055c-e8fe-5799-b911-c8a432148e4b
+		summarizeBy: sum
+		sourceColumn: sale_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column transaction_ref
+		dataType: string
+		lineageTag: 823673e6-6fb0-5271-92a1-74b6554f04b5
+		summarizeBy: none
+		sourceColumn: transaction_ref
+
+	column date_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 14675ed3-2934-5394-b516-978be22f0c2c
+		summarizeBy: none
+		sourceColumn: date_key
+
+	column sale_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: b64eb56d-c5ff-5544-970d-769534f63234
+		summarizeBy: none
+		sourceColumn: sale_date
+
+		variation Variation
+			isDefault
+			relationship: 9d1bf38b-2b65-4b8e-9e04-fbb789755862
+			defaultHierarchy: LocalDateTable_5478bc35-4648-46b4-827a-047e7f9c4b20.'Date Hierarchy'
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column warehouse_id
+		dataType: int64
+		formatString: 0
+		lineageTag: b45217d9-9350-5db4-825b-731d35801482
+		summarizeBy: none
+		sourceColumn: warehouse_id
+
+	column product_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 68a1c3ee-1390-5f03-b7cf-fdd8223fd669
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column requested_qty
+		dataType: int64
+		formatString: #,##0
+		lineageTag: a0c34be1-195b-5a45-ba5f-81cd1e6dcbfb
+		summarizeBy: sum
+		sourceColumn: requested_qty
+
+	column shipped_qty
+		dataType: int64
+		formatString: #,##0
+		lineageTag: 3d9266aa-a8b2-5b4e-a6cf-b6a7360f78d0
+		summarizeBy: sum
+		sourceColumn: shipped_qty
+
+	column unfulfilled_qty
+		dataType: int64
+		formatString: #,##0
+		lineageTag: da2a3ff7-e6d8-5f26-b15c-2aca5307c35c
+		summarizeBy: sum
+		sourceColumn: unfulfilled_qty
+
+	column unit_price
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: 732bfed5-cc62-5ccd-989e-b778ea308b00
+		summarizeBy: sum
+		sourceColumn: unit_price
+
+		annotation SummarizationSetBy = Automatic
+
+	column unit_cost
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: 4ffd02c9-e37e-5da6-a981-8df08d4b025c
+		summarizeBy: sum
+		sourceColumn: unit_cost
+
+		annotation SummarizationSetBy = Automatic
+
+	column shipped_revenue
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: aff55a20-0901-5199-a2a2-25c2df4f62eb
+		summarizeBy: sum
+		sourceColumn: shipped_revenue
+
+	column shipped_cogs
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: 40dbbd33-f58f-54df-8637-2e1b704082f8
+		summarizeBy: sum
+		sourceColumn: shipped_cogs
+
+	column shipped_gross_margin
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: 3335e5e2-b31f-5ea1-b505-4eb6fe3fad0d
+		summarizeBy: sum
+		sourceColumn: shipped_gross_margin
+
+	column sales_channel
+		dataType: string
+		lineageTag: 84e4be4d-73ca-5262-ad67-8860f2b9f259
+		summarizeBy: none
+		sourceColumn: sales_channel
+
+	column fulfillment_status
+		dataType: string
+		lineageTag: 937ea111-6ca1-57eb-bd59-d7c12ca54025
+		summarizeBy: none
+		sourceColumn: fulfillment_status
+
+	partition fact_sales = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("C:\Users\QUIKCARE COMPUTERS\OneDrive\Desktop\StockWise — Inventory Intelligence & Replenishment\outputs\powerbi_data\fact_sales.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"sale_id", Int64.Type}, {"transaction_ref", type text}, {"date_key", Int64.Type}, {"sale_date", type date}, {"warehouse_id", Int64.Type}, {"product_id", Int64.Type}, {"requested_qty", Int64.Type}, {"shipped_qty", Int64.Type}, {"unfulfilled_qty", Int64.Type}, {"unit_price", type number}, {"unit_cost", type number}, {"shipped_revenue", type number}, {"shipped_cogs", type number}, {"shipped_gross_margin", type number}, {"sales_channel", type text}, {"fulfillment_status", type text}}, "en-US")
+				in
+				    Typed
+

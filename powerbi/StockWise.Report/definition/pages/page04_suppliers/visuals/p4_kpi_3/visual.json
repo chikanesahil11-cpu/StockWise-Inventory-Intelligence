@@ -1,0 +1,37 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.5.0/schema.json",
+  "name": "p4_kpi_3",
+  "position": {
+    "x": 436,
+    "y": 160,
+    "z": 302,
+    "height": 80,
+    "width": 198,
+    "tabOrder": 302
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Supplier Composite Score"
+                }
+              },
+              "queryRef": "_Measures.Supplier Composite Score",
+              "nativeQueryRef": "Supplier Composite Score"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,208 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.5.0/schema.json",
+  "name": "p3_repl_tbl",
+  "position": {
+    "x": 16,
+    "y": 450,
+    "z": 402,
+    "height": 228,
+    "width": 1248,
+    "tabOrder": 402
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_warehouse"
+                    }
+                  },
+                  "Property": "warehouse_code"
+                }
+              },
+              "queryRef": "dim_warehouse.warehouse_code",
+              "nativeQueryRef": "warehouse_code"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_product"
+                    }
+                  },
+                  "Property": "sku"
+                }
+              },
+              "queryRef": "dim_product.sku",
+              "nativeQueryRef": "sku"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_supplier"
+                    }
+                  },
+                  "Property": "supplier_code"
+                }
+              },
+              "queryRef": "dim_supplier.supplier_code",
+              "nativeQueryRef": "supplier_code"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_reorder_recommendations"
+                    }
+                  },
+                  "Property": "adv_action"
+                }
+              },
+              "queryRef": "fact_reorder_recommendations.adv_action",
+              "nativeQueryRef": "adv_action"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Inventory Position Units"
+                }
+              },
+              "queryRef": "_Measures.Inventory Position Units",
+              "nativeQueryRef": "Inventory Position Units"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "MVP Reorder Quantity"
+                }
+              },
+              "queryRef": "_Measures.MVP Reorder Quantity",
+              "nativeQueryRef": "MVP Reorder Quantity"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Statistical Reorder Quantity"
+                }
+              },
+              "queryRef": "_Measures.Statistical Reorder Quantity",
+              "nativeQueryRef": "Statistical Reorder Quantity"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Advanced Suggested Order Cost"
+                }
+              },
+              "queryRef": "_Measures.Advanced Suggested Order Cost",
+              "nativeQueryRef": "Advanced Suggested Order Cost"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Overdue Open PO Units (Reorder)"
+                }
+              },
+              "queryRef": "_Measures.Overdue Open PO Units (Reorder)",
+              "nativeQueryRef": "Overdue Open PO Units (Reorder)"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "_Measures"
+                  }
+                },
+                "Property": "Statistical Reorder Quantity"
+              }
+            },
+            "direction": "Descending"
+          }
+        ]
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Warehouse-SKU Replenishment Needs & Overdue POs'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Sorted by Statistical Reorder Quantity descending'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

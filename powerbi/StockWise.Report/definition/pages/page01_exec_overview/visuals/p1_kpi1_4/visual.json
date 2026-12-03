@@ -1,0 +1,37 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.5.0/schema.json",
+  "name": "p1_kpi1_4",
+  "position": {
+    "x": 772,
+    "y": 122,
+    "z": 303,
+    "height": 82,
+    "width": 240,
+    "tabOrder": 303
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Reserved Units"
+                }
+              },
+              "queryRef": "_Measures.Reserved Units",
+              "nativeQueryRef": "Reserved Units"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

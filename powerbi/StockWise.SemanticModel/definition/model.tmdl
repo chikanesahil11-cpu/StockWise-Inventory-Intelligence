@@ -1,0 +1,33 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation PBI_QueryOrder = ["dim_date", "dim_warehouse", "dim_product", "dim_supplier", "fact_inventory_snapshots", "fact_sales", "fact_purchase_orders", "fact_reorder_recommendations", "_Measures"]
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table dim_date
+ref table dim_product
+ref table dim_supplier
+ref table dim_warehouse
+ref table fact_inventory_snapshots
+ref table fact_purchase_orders
+ref table fact_reorder_recommendations
+ref table fact_sales
+ref table _Measures
+ref table DateTableTemplate_b0750e74-3299-48d7-8683-650d8d0242e4
+ref table LocalDateTable_2ad7aa16-bd25-43eb-8577-d6140502c199
+ref table LocalDateTable_090a18ab-3ff5-4916-85bf-e9dff9b68a49
+ref table LocalDateTable_ee9dd716-7df9-4fc1-89cc-73dc2b9a8959
+ref table LocalDateTable_e3bb6468-cc9d-4199-9449-25ea262fef15
+ref table LocalDateTable_2677a74c-ca8d-47f9-80d9-f68dae2538cb
+ref table LocalDateTable_ace78601-ad71-4aee-b5d6-13ba7a9f92cf
+ref table LocalDateTable_41259973-d90a-4adc-bfc1-7ad03979ae17
+ref table LocalDateTable_5478bc35-4648-46b4-827a-047e7f9c4b20
+

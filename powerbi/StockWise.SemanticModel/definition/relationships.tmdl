@@ -1,0 +1,96 @@
+relationship c9f56ca0-aa88-5613-93e4-74c9577bf926
+	fromColumn: fact_inventory_snapshots.date_key
+	toColumn: dim_date.date_key
+
+relationship ff824194-6e79-520c-842c-8f785b32fb97
+	fromColumn: fact_sales.date_key
+	toColumn: dim_date.date_key
+
+relationship a0caf522-e3e5-5193-9251-30b94f37afdd
+	fromColumn: fact_purchase_orders.order_date_key
+	toColumn: dim_date.date_key
+
+relationship c7a62a9d-20cb-5144-9fdd-448bdf795e73
+	fromColumn: fact_reorder_recommendations.date_key
+	toColumn: dim_date.date_key
+
+relationship 8cb5a41a-c126-51f1-a79e-69da68da7f98
+	fromColumn: fact_inventory_snapshots.warehouse_id
+	toColumn: dim_warehouse.warehouse_id
+
+relationship d4939bc9-8049-5fc6-bec9-d66b73bca160
+	fromColumn: fact_sales.warehouse_id
+	toColumn: dim_warehouse.warehouse_id
+
+relationship 408b8323-1674-5c79-b2c0-0515e4035c42
+	fromColumn: fact_purchase_orders.warehouse_id
+	toColumn: dim_warehouse.warehouse_id
+
+relationship c3d8eee0-5f34-5755-9062-0f6c0bf739a1
+	fromColumn: fact_reorder_recommendations.warehouse_id
+	toColumn: dim_warehouse.warehouse_id
+
+relationship 83cda0c8-94ae-5954-92be-fdaf3de9c5d8
+	fromColumn: fact_inventory_snapshots.product_id
+	toColumn: dim_product.product_id
+
+relationship f42ecd0d-737b-5bf0-8c84-f21478d3a1b6
+	fromColumn: fact_sales.product_id
+	toColumn: dim_product.product_id
+
+relationship 9627e062-d148-5f91-90d0-d92199d7aec3
+	fromColumn: fact_purchase_orders.product_id
+	toColumn: dim_product.product_id
+
+relationship 9ba7fd0a-123b-5f2d-855f-9183b52cf270
+	fromColumn: fact_reorder_recommendations.product_id
+	toColumn: dim_product.product_id
+
+relationship bd08530d-32e9-5c87-b371-4106311fd997
+	fromColumn: fact_purchase_orders.supplier_id
+	toColumn: dim_supplier.supplier_id
+
+relationship 3943fafc-fe5a-5f74-bc15-be8a13ef244b
+	fromColumn: fact_reorder_recommendations.primary_supplier_id
+	toColumn: dim_supplier.supplier_id
+
+relationship 79eb863b-7838-494c-9ea1-1c514f93bdba
+	joinOnDateBehavior: datePartOnly
+	fromColumn: fact_inventory_snapshots.snapshot_date
+	toColumn: LocalDateTable_2ad7aa16-bd25-43eb-8577-d6140502c199.Date
+
+relationship 0e15390e-c713-402c-b8d5-d4241d8aa095
+	joinOnDateBehavior: datePartOnly
+	fromColumn: fact_inventory_snapshots.last_receipt_date
+	toColumn: LocalDateTable_090a18ab-3ff5-4916-85bf-e9dff9b68a49.Date
+
+relationship 4f5e2a69-486f-43bf-824d-322e8c0bcaad
+	joinOnDateBehavior: datePartOnly
+	fromColumn: fact_inventory_snapshots.last_sale_date
+	toColumn: LocalDateTable_ee9dd716-7df9-4fc1-89cc-73dc2b9a8959.Date
+
+relationship 7ee7caf6-08f3-4c6b-95fb-2d31ed829904
+	joinOnDateBehavior: datePartOnly
+	fromColumn: fact_purchase_orders.order_date
+	toColumn: LocalDateTable_e3bb6468-cc9d-4199-9449-25ea262fef15.Date
+
+relationship cb03fe00-46f2-4fff-a591-d62e351900ea
+	joinOnDateBehavior: datePartOnly
+	fromColumn: fact_purchase_orders.expected_delivery_date
+	toColumn: LocalDateTable_2677a74c-ca8d-47f9-80d9-f68dae2538cb.Date
+
+relationship 222434d2-acee-46c0-84a0-c17578e06fe7
+	joinOnDateBehavior: datePartOnly
+	fromColumn: fact_purchase_orders.final_delivery_date
+	toColumn: LocalDateTable_ace78601-ad71-4aee-b5d6-13ba7a9f92cf.Date
+
+relationship a82d467f-fc1e-4232-bd47-92bad9c806cd
+	joinOnDateBehavior: datePartOnly
+	fromColumn: fact_reorder_recommendations.as_of_date
+	toColumn: LocalDateTable_41259973-d90a-4adc-bfc1-7ad03979ae17.Date
+
+relationship 9d1bf38b-2b65-4b8e-9e04-fbb789755862
+	joinOnDateBehavior: datePartOnly
+	fromColumn: fact_sales.sale_date
+	toColumn: LocalDateTable_5478bc35-4648-46b4-827a-047e7f9c4b20.Date
+

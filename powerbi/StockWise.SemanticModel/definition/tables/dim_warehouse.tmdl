@@ -1,0 +1,52 @@
+table dim_warehouse
+	lineageTag: 6c48130f-371e-5e8f-9690-d2008ac28e0c
+
+	column warehouse_id
+		dataType: int64
+		isKey
+		formatString: 0
+		lineageTag: ec09fb21-d616-5959-9ef8-629fea72c1bb
+		summarizeBy: none
+		sourceColumn: warehouse_id
+
+	column warehouse_code
+		dataType: string
+		lineageTag: 07504aec-a2b0-5d9e-92e0-74fbd26c7a6b
+		summarizeBy: none
+		sourceColumn: warehouse_code
+
+	column warehouse_name
+		dataType: string
+		lineageTag: f602eb89-d73d-5ab8-8413-2ed6e98af48a
+		summarizeBy: none
+		sourceColumn: warehouse_name
+
+	column city
+		dataType: string
+		lineageTag: 04258c0f-b819-5bd3-932f-5efbe5def8e6
+		summarizeBy: none
+		sourceColumn: city
+
+	column region
+		dataType: string
+		lineageTag: be6f0cc5-96af-526f-97a5-a8ee8a1c1753
+		summarizeBy: none
+		sourceColumn: region
+
+	column is_active
+		dataType: int64
+		formatString: 0
+		lineageTag: 5170a618-be2d-5a74-afd7-97789f850b59
+		summarizeBy: none
+		sourceColumn: is_active
+
+	partition dim_warehouse = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("C:\Users\QUIKCARE COMPUTERS\OneDrive\Desktop\StockWise — Inventory Intelligence & Replenishment\outputs\powerbi_data\dim_warehouse.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"warehouse_id", Int64.Type}, {"warehouse_code", type text}, {"warehouse_name", type text}, {"city", type text}, {"region", type text}, {"is_active", Int64.Type}}, "en-US")
+				in
+				    Typed
+

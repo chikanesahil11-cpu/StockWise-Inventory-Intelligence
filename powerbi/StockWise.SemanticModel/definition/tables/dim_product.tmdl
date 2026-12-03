@@ -1,0 +1,114 @@
+table dim_product
+	lineageTag: 2cd6a64b-6e84-5fa1-8f9a-336ae3bb0bc6
+
+	column product_id
+		dataType: int64
+		isKey
+		formatString: 0
+		lineageTag: 1c69c365-0059-5961-8c38-c3c845c10a26
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column sku
+		dataType: string
+		lineageTag: 8aaf1e67-13f5-57f3-a43d-48f7e7b4a6d2
+		summarizeBy: none
+		sourceColumn: sku
+
+	column product_name
+		dataType: string
+		lineageTag: 22b1f700-dcfc-5268-adac-cc395f79fde9
+		summarizeBy: none
+		sourceColumn: product_name
+
+	column category
+		dataType: string
+		lineageTag: 49b7d7dc-3225-5cb1-9658-56d09accd31d
+		summarizeBy: none
+		sourceColumn: category
+
+	column sub_category
+		dataType: string
+		lineageTag: 771ee745-b571-53af-b0a1-c69b4eb7d22e
+		summarizeBy: none
+		sourceColumn: sub_category
+
+	column primary_supplier_id
+		dataType: int64
+		formatString: 0
+		lineageTag: af755f9d-ba47-5820-8b8f-aea9088e38ee
+		summarizeBy: none
+		sourceColumn: primary_supplier_id
+
+	column unit_cost
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: 761115f8-67f1-5b84-b287-8598a754d818
+		summarizeBy: none
+		sourceColumn: unit_cost
+
+	column unit_price
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: 60c9d2d3-1224-52c9-a8cd-64309a3994a8
+		summarizeBy: none
+		sourceColumn: unit_price
+
+	column unit_margin
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: 2ca8c3cc-1724-50e5-9b4c-3c297608ac35
+		summarizeBy: none
+		sourceColumn: unit_margin
+
+	column min_order_qty
+		dataType: int64
+		formatString: #,##0
+		lineageTag: 16285ea0-76b0-547b-a89e-bfe5adabcf63
+		summarizeBy: none
+		sourceColumn: min_order_qty
+
+	column reorder_multiple
+		dataType: int64
+		formatString: #,##0
+		lineageTag: e55a2e63-a0e3-5770-8adc-e770ada31a38
+		summarizeBy: none
+		sourceColumn: reorder_multiple
+
+	column is_active
+		dataType: int64
+		formatString: 0
+		lineageTag: 48bd9b51-0dd7-5e7b-8043-d54079923053
+		summarizeBy: none
+		sourceColumn: is_active
+
+	column abc_class
+		dataType: string
+		lineageTag: b309cdc2-052b-5223-8227-aca687329296
+		summarizeBy: none
+		sourceColumn: abc_class
+
+	column annual_consumption_units
+		dataType: int64
+		formatString: #,##0
+		lineageTag: 6ba664c1-f2e8-5069-901c-26b1f2596175
+		summarizeBy: sum
+		sourceColumn: annual_consumption_units
+
+	column annual_consumption_value
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: 05c5b489-af62-5002-9098-4597432c54e2
+		summarizeBy: sum
+		sourceColumn: annual_consumption_value
+
+	partition dim_product = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("C:\Users\QUIKCARE COMPUTERS\OneDrive\Desktop\StockWise — Inventory Intelligence & Replenishment\outputs\powerbi_data\dim_product.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"product_id", Int64.Type}, {"sku", type text}, {"product_name", type text}, {"category", type text}, {"sub_category", type text}, {"primary_supplier_id", Int64.Type}, {"unit_cost", type number}, {"unit_price", type number}, {"unit_margin", type number}, {"min_order_qty", Int64.Type}, {"reorder_multiple", Int64.Type}, {"is_active", Int64.Type}, {"abc_class", type text}, {"annual_consumption_units", Int64.Type}, {"annual_consumption_value", type number}}, "en-US")
+				in
+				    Typed
+

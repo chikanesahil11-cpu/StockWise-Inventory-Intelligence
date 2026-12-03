@@ -1,0 +1,218 @@
+table fact_reorder_recommendations
+	lineageTag: 94abc5cb-dccf-59bc-a120-53a78404cac8
+
+	column date_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 4a8e1f4d-70df-58ac-8485-87a9b1b18b6e
+		summarizeBy: none
+		sourceColumn: date_key
+
+	column as_of_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: a177045f-c819-500e-b7ca-35a646716cba
+		summarizeBy: none
+		sourceColumn: as_of_date
+
+		variation Variation
+			isDefault
+			relationship: a82d467f-fc1e-4232-bd47-92bad9c806cd
+			defaultHierarchy: LocalDateTable_41259973-d90a-4adc-bfc1-7ad03979ae17.'Date Hierarchy'
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column warehouse_id
+		dataType: int64
+		formatString: 0
+		lineageTag: d02f30bf-4ae2-58c4-b4ad-720b349af928
+		summarizeBy: none
+		sourceColumn: warehouse_id
+
+	column product_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 39ed6f43-d048-5881-8450-06bf8ddf7e37
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column primary_supplier_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 452ccc8c-3f07-526e-b112-5f5e4e06a3a1
+		summarizeBy: none
+		sourceColumn: primary_supplier_id
+
+	column on_hand_units
+		dataType: int64
+		formatString: #,##0
+		lineageTag: da8f39f9-8b1a-55a2-bc88-e466b76ee784
+		summarizeBy: sum
+		sourceColumn: on_hand_units
+
+	column reserved_units
+		dataType: int64
+		formatString: #,##0
+		lineageTag: 6b48175d-a1f2-5b3d-8e25-70d327c16557
+		summarizeBy: sum
+		sourceColumn: reserved_units
+
+	column available_units
+		dataType: int64
+		formatString: #,##0
+		lineageTag: 08eaf620-fce8-5d4d-b8de-2ab4ee40bc0d
+		summarizeBy: sum
+		sourceColumn: available_units
+
+	column open_po_units
+		dataType: int64
+		formatString: #,##0
+		lineageTag: 13e6d743-87ef-5b11-b13e-198f6aa4c228
+		summarizeBy: sum
+		sourceColumn: open_po_units
+
+	column overdue_open_po_units
+		dataType: int64
+		formatString: #,##0
+		lineageTag: 14f3999f-d27e-559e-8522-a424048d38cd
+		summarizeBy: sum
+		sourceColumn: overdue_open_po_units
+
+	column inventory_position_units
+		dataType: int64
+		formatString: #,##0
+		lineageTag: 3f3b51e2-1e20-5d9a-ac2a-e103e8cb6ba9
+		summarizeBy: sum
+		sourceColumn: inventory_position_units
+
+	column inventory_position_excl_overdue_units
+		dataType: int64
+		formatString: #,##0
+		lineageTag: 320777c8-f5a9-5ccf-a43d-b43db2f3efef
+		summarizeBy: sum
+		sourceColumn: inventory_position_excl_overdue_units
+
+	column avg_daily_demand
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: 824330d9-7252-5c21-8fe6-a2ba31d8aa23
+		summarizeBy: sum
+		sourceColumn: avg_daily_demand
+
+		annotation SummarizationSetBy = Automatic
+
+	column demand_std_dev
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: 0b8cc42e-a1c3-5475-90e6-42991793ee87
+		summarizeBy: sum
+		sourceColumn: demand_std_dev
+
+		annotation SummarizationSetBy = Automatic
+
+	column effective_lead_time_days
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: 3e156114-7452-5cec-ade1-67c8b551379c
+		summarizeBy: sum
+		sourceColumn: effective_lead_time_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column lead_time_std_dev
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: 493cd6c0-4fb4-5475-bbfe-4ce714cecab0
+		summarizeBy: sum
+		sourceColumn: lead_time_std_dev
+
+		annotation SummarizationSetBy = Automatic
+
+	column mvp_safety_stock_units
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: ea6dcd32-29fb-5f56-a7ff-bfb83a3c58f4
+		summarizeBy: sum
+		sourceColumn: mvp_safety_stock_units
+
+	column adv_safety_stock_units
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: 727a2ea3-e778-5cb7-8546-6456497bf4d7
+		summarizeBy: sum
+		sourceColumn: adv_safety_stock_units
+
+	column mvp_rop_units
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: 84ab7c06-fd9f-590a-9e98-12e7c9b5498b
+		summarizeBy: sum
+		sourceColumn: mvp_rop_units
+
+		annotation SummarizationSetBy = Automatic
+
+	column adv_rop_units
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: 42a6ce4b-87af-5a28-98d7-d7016b104330
+		summarizeBy: sum
+		sourceColumn: adv_rop_units
+
+		annotation SummarizationSetBy = Automatic
+
+	column mvp_suggested_order_qty
+		dataType: int64
+		formatString: #,##0
+		lineageTag: 5fa32e22-6e89-5e15-aafc-8e53e821e1b4
+		summarizeBy: sum
+		sourceColumn: mvp_suggested_order_qty
+
+	column adv_suggested_order_qty
+		dataType: int64
+		formatString: #,##0
+		lineageTag: 28135c80-2277-59d4-b511-5288b5d2a925
+		summarizeBy: sum
+		sourceColumn: adv_suggested_order_qty
+
+	column mvp_estimated_order_cost
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: c68b659d-d6f4-5989-b7f9-4cf0d06faa58
+		summarizeBy: sum
+		sourceColumn: mvp_estimated_order_cost
+
+	column adv_estimated_order_cost
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: c0d02eeb-d7e6-572c-b119-82f3dc720548
+		summarizeBy: sum
+		sourceColumn: adv_estimated_order_cost
+
+	column mvp_action
+		dataType: string
+		lineageTag: a9580d5f-06aa-57ee-871f-54b79662e8d8
+		summarizeBy: none
+		sourceColumn: mvp_action
+
+	column adv_action
+		dataType: string
+		lineageTag: e04a059e-6681-53a1-becd-97e4de979af5
+		summarizeBy: none
+		sourceColumn: adv_action
+
+	column difference_reason
+		dataType: string
+		lineageTag: 14167119-63c1-5ca4-a4a1-649e2bf7c08c
+		summarizeBy: none
+		sourceColumn: difference_reason
+
+	partition fact_reorder_recommendations = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("C:\Users\QUIKCARE COMPUTERS\OneDrive\Desktop\StockWise — Inventory Intelligence & Replenishment\outputs\powerbi_data\fact_reorder_recommendations.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"date_key", Int64.Type}, {"as_of_date", type date}, {"warehouse_id", Int64.Type}, {"product_id", Int64.Type}, {"primary_supplier_id", Int64.Type}, {"on_hand_units", Int64.Type}, {"reserved_units", Int64.Type}, {"available_units", Int64.Type}, {"open_po_units", Int64.Type}, {"overdue_open_po_units", Int64.Type}, {"inventory_position_units", Int64.Type}, {"inventory_position_excl_overdue_units", Int64.Type}, {"avg_daily_demand", type number}, {"demand_std_dev", type number}, {"effective_lead_time_days", type number}, {"lead_time_std_dev", type number}, {"mvp_safety_stock_units", type number}, {"adv_safety_stock_units", type number}, {"mvp_rop_units", type number}, {"adv_rop_units", type number}, {"mvp_suggested_order_qty", Int64.Type}, {"adv_suggested_order_qty", Int64.Type}, {"mvp_estimated_order_cost", type number}, {"adv_estimated_order_cost", type number}, {"mvp_action", type text}, {"adv_action", type text}, {"difference_reason", type text}}, "en-US")
+				in
+				    Typed
+

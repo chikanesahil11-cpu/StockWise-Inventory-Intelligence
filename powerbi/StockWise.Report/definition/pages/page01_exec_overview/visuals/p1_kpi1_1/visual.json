@@ -1,0 +1,55 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "p1_kpi1_1",
+  "position": {
+    "x": 16,
+    "y": 122,
+    "z": 300,
+    "height": 82,
+    "width": 240,
+    "tabOrder": 300
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Closing Inventory Value"
+                }
+              },
+              "queryRef": "_Measures.Closing Inventory Value",
+              "nativeQueryRef": "Closing Inventory Value"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "4d58638ac8cbc44825ca",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "_Measures"
+              }
+            },
+            "Property": "Closing Inventory Value"
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
+  }
+}

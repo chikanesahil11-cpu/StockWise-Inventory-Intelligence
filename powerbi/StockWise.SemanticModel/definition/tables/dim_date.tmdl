@@ -1,0 +1,91 @@
+table dim_date
+	lineageTag: 1670c4a9-747c-5543-b01d-89f7397f8c72
+	dataCategory: Time
+
+	column date_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 8a6d4124-ed1d-5b3e-a9a0-fc951fe14627
+		summarizeBy: none
+		sourceColumn: date_key
+
+	column date
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		lineageTag: c4548e83-f065-585b-be1f-6188379b0e02
+		summarizeBy: none
+		sourceColumn: date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column year
+		dataType: int64
+		formatString: 0
+		lineageTag: 25240c63-1db8-5387-9849-c0357831408d
+		summarizeBy: none
+		sourceColumn: year
+
+	column quarter
+		dataType: int64
+		formatString: 0
+		lineageTag: 01b6b82e-0c32-5f03-9b42-b2abd4681331
+		summarizeBy: none
+		sourceColumn: quarter
+
+	column quarter_label
+		dataType: string
+		lineageTag: dbb10ad7-46d7-5b55-8da0-f6c361979bd4
+		summarizeBy: none
+		sourceColumn: quarter_label
+
+	column month_num
+		dataType: int64
+		formatString: 0
+		lineageTag: 7e0a5f6f-119d-59bc-b96b-fed20ffa3526
+		summarizeBy: none
+		sourceColumn: month_num
+
+	column year_month
+		dataType: string
+		lineageTag: 372f8583-5bfc-55cc-ba06-29e67fff524a
+		summarizeBy: none
+		sourceColumn: year_month
+
+	column week_num
+		dataType: int64
+		formatString: 0
+		lineageTag: d6dd33e5-c38d-5be1-8208-a4a2119e9955
+		summarizeBy: none
+		sourceColumn: week_num
+
+	column day_of_week_num
+		dataType: int64
+		formatString: 0
+		lineageTag: 3dbd231a-5068-55a9-b4a0-813717d3d4f2
+		summarizeBy: none
+		sourceColumn: day_of_week_num
+
+	column day_of_week_name
+		dataType: string
+		lineageTag: df5f4d03-d631-58a4-a01c-329f16203e2a
+		summarizeBy: none
+		sourceColumn: day_of_week_name
+
+	column is_weekend
+		dataType: int64
+		formatString: 0
+		lineageTag: 53ef74a8-e845-5802-ad8a-fbe649e9ec12
+		summarizeBy: none
+		sourceColumn: is_weekend
+
+	partition dim_date = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("C:\Users\QUIKCARE COMPUTERS\OneDrive\Desktop\StockWise — Inventory Intelligence & Replenishment\outputs\powerbi_data\dim_date.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"date_key", Int64.Type}, {"date", type date}, {"year", Int64.Type}, {"quarter", Int64.Type}, {"quarter_label", type text}, {"month_num", Int64.Type}, {"year_month", type text}, {"week_num", Int64.Type}, {"day_of_week_num", Int64.Type}, {"day_of_week_name", type text}, {"is_weekend", Int64.Type}}, "en-US")
+				in
+				    Typed
+

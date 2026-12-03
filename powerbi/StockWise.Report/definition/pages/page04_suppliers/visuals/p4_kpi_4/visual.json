@@ -1,0 +1,37 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.5.0/schema.json",
+  "name": "p4_kpi_4",
+  "position": {
+    "x": 646,
+    "y": 160,
+    "z": 303,
+    "height": 80,
+    "width": 198,
+    "tabOrder": 303
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Supplier Avg Delay (Days)"
+                }
+              },
+              "queryRef": "_Measures.Supplier Avg Delay (Days)",
+              "nativeQueryRef": "Supplier Avg Delay (Days)"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

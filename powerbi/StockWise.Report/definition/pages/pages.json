@@ -1,0 +1,10 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.0.0/schema.json",
+  "pageOrder": [
+    "page01_exec_overview",
+    "page02_inv_intel",
+    "page03_replenishment",
+    "page04_suppliers"
+  ],
+  "activePageName": "page01_exec_overview"
+}

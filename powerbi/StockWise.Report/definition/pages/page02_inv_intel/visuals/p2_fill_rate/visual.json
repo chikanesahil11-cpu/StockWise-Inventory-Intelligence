@@ -1,0 +1,37 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.5.0/schema.json",
+  "name": "p2_fill_rate",
+  "position": {
+    "x": 16,
+    "y": 590,
+    "z": 405,
+    "height": 88,
+    "width": 224,
+    "tabOrder": 405
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Unit Fill Rate %"
+                }
+              },
+              "queryRef": "_Measures.Unit Fill Rate %",
+              "nativeQueryRef": "Unit Fill Rate %"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

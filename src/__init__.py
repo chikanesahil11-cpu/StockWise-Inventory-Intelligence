@@ -1,0 +1,1 @@
+"""StockWise core package."""

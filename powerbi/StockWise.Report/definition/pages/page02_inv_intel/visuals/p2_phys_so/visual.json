@@ -1,0 +1,37 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.5.0/schema.json",
+  "name": "p2_phys_so",
+  "position": {
+    "x": 16,
+    "y": 400,
+    "z": 403,
+    "height": 88,
+    "width": 224,
+    "tabOrder": 403
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Physical Stockout Rate %"
+                }
+              },
+              "queryRef": "_Measures.Physical Stockout Rate %",
+              "nativeQueryRef": "Physical Stockout Rate %"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

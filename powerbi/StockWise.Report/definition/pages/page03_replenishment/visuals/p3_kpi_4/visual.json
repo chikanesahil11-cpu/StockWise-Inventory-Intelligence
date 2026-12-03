@@ -1,0 +1,37 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.5.0/schema.json",
+  "name": "p3_kpi_4",
+  "position": {
+    "x": 646,
+    "y": 122,
+    "z": 303,
+    "height": 80,
+    "width": 198,
+    "tabOrder": 303
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Advanced Suggested Order Cost"
+                }
+              },
+              "queryRef": "_Measures.Advanced Suggested Order Cost",
+              "nativeQueryRef": "Advanced Suggested Order Cost"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,33 @@
+# Python cache & environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Database & generated raw data (reproducible via `python main.py`)
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.sqlite
+
+# Generated CSV exports & runtime logs (Excel MIS & Power BI report remain tracked)
+outputs/mis_reports/*
+!outputs/mis_reports/.gitkeep
+!outputs/mis_reports/*.xlsx
+outputs/powerbi_data/*
+!outputs/powerbi_data/.gitkeep
+outputs/logs/*
+!outputs/logs/.gitkeep
+
+# Local env, backups & OS files
+.env
+*.bak
+*.tmp
+*.orig
+.DS_Store
+Thumbs.db

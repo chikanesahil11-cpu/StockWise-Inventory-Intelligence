@@ -1,0 +1,39 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.5.0/schema.json",
+  "name": "p4_hist_note",
+  "position": {
+    "x": 16,
+    "y": 122,
+    "z": 250,
+    "height": 32,
+    "width": 1248,
+    "tabOrder": 250
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Insufficient-History Policy: Suppliers with < 3 evaluated POs (SUP-010 — INSUFFICIENT_HISTORY) intentionally return BLANK() for OTD %, Fill Rate %, Delay & Composite Score.",
+                    "textStyle": {
+                      "fontFamily": "Segoe UI Semibold",
+                      "fontSize": "8.5pt",
+                      "color": "#E09F3E",
+                      "fontWeight": "bold"
+                    }
+                  }
+                ],
+                "horizontalTextAlignment": "left"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

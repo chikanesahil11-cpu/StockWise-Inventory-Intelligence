@@ -1,0 +1,439 @@
+table _Measures
+	lineageTag: a73ed87d-ee1b-5d17-85ef-ffcb01ada204
+
+	measure 'Latest Snapshot Date' = MAX ( fact_inventory_snapshots[snapshot_date] )
+		formatString: yyyy-mm-dd
+		lineageTag: c0a30c4e-94b5-5a3a-82a8-295444a9c2eb
+
+	measure 'On Hand Units' =
+			VAR LatestDate = [Latest Snapshot Date]
+			RETURN
+			CALCULATE (
+			    SUM ( fact_inventory_snapshots[quantity_on_hand] ),
+			    fact_inventory_snapshots[snapshot_date] = LatestDate
+			)
+		formatString: #,##0
+		lineageTag: fe4bd8e3-5be3-58a0-be94-f9e000ba88c2
+
+	measure 'Reserved Units' =
+			VAR LatestDate = [Latest Snapshot Date]
+			RETURN
+			CALCULATE (
+			    SUM ( fact_inventory_snapshots[quantity_reserved] ),
+			    fact_inventory_snapshots[snapshot_date] = LatestDate
+			)
+		formatString: #,##0
+		lineageTag: a77a8ea4-5df9-5e76-bb4a-d41f86af2e48
+
+	measure 'Available Units' = [On Hand Units] - [Reserved Units]
+		formatString: #,##0
+		lineageTag: 9e081809-0124-52ec-b692-30a75fb87eab
+
+	measure 'Open PO Units' =
+			VAR LatestDate = [Latest Snapshot Date]
+			RETURN
+			CALCULATE (
+			    SUM ( fact_inventory_snapshots[quantity_on_order] ),
+			    fact_inventory_snapshots[snapshot_date] = LatestDate
+			)
+		formatString: #,##0
+		lineageTag: e5921407-92e9-52dc-945d-3fb2001a0f36
+
+	measure 'Inventory Position Units' = [On Hand Units] + [Open PO Units] - [Reserved Units]
+		formatString: #,##0
+		lineageTag: 88f31633-e3e5-5712-9fc5-eb3266df01d1
+
+	measure 'Closing Inventory Value' =
+			VAR LatestDate = [Latest Snapshot Date]
+			RETURN
+			CALCULATE (
+			    SUM ( fact_inventory_snapshots[stock_value] ),
+			    fact_inventory_snapshots[snapshot_date] = LatestDate
+			)
+		formatString: #,##0.00
+		lineageTag: c4a92e8a-c703-54ae-8fa4-acd7f0919b4a
+
+	measure 'Daily Inventory Value' = SUM ( fact_inventory_snapshots[stock_value] )
+		formatString: #,##0.00
+		lineageTag: 51680deb-9495-5523-a4a8-e1826e5d29a7
+
+	measure 'Active Stocked Pairs' =
+			VAR LatestDate = [Latest Snapshot Date]
+			RETURN
+			CALCULATE (
+			    COUNTROWS ( fact_inventory_snapshots ),
+			    fact_inventory_snapshots[snapshot_date] = LatestDate
+			)
+		formatString: #,##0
+		lineageTag: e678917c-b8b4-57d3-a58d-779e01007404
+
+	measure 'Zero-Available Pairs' =
+			VAR LatestDate = [Latest Snapshot Date]
+			RETURN
+			COALESCE (
+			    CALCULATE (
+			        COUNTROWS ( fact_inventory_snapshots ),
+			        fact_inventory_snapshots[snapshot_date] = LatestDate,
+			        fact_inventory_snapshots[available_stock] = 0
+			    ),
+			    0
+			)
+		formatString: #,##0
+		lineageTag: ecb69671-e9af-5005-952b-34a1af4f59f4
+
+	measure 'Zero-On-Hand Pairs' =
+			VAR LatestDate = [Latest Snapshot Date]
+			RETURN
+			COALESCE (
+			    CALCULATE (
+			        COUNTROWS ( fact_inventory_snapshots ),
+			        fact_inventory_snapshots[snapshot_date] = LatestDate,
+			        fact_inventory_snapshots[quantity_on_hand] = 0
+			    ),
+			    0
+			)
+		formatString: #,##0
+		lineageTag: e0a27a4e-67e1-5a74-b0fb-990ab327dc52
+
+	measure 'Availability Stockout Rate %' = DIVIDE ( [Zero-Available Pairs], [Active Stocked Pairs] )
+		formatString: 0.00%
+		lineageTag: 89279cfc-f36e-59e2-a2e7-30acd8bbaa57
+
+	measure 'Physical Stockout Rate %' = DIVIDE ( [Zero-On-Hand Pairs], [Active Stocked Pairs] )
+		formatString: 0.00%
+		lineageTag: dc90c577-7b9d-55ad-8f6d-53d31b3bc1f1
+
+	measure 'Period Availability Stockout Rate %' =
+			DIVIDE (
+			    COALESCE (
+			        CALCULATE (
+			            COUNTROWS ( fact_inventory_snapshots ),
+			            fact_inventory_snapshots[available_stock] = 0
+			        ),
+			        0
+			    ),
+			    COUNTROWS ( fact_inventory_snapshots )
+			)
+		formatString: 0.00%
+		lineageTag: 88201e67-d33a-5904-a0ab-d6c6119fcdf2
+
+	measure 'Period Physical Stockout Rate %' =
+			DIVIDE (
+			    COALESCE (
+			        CALCULATE (
+			            COUNTROWS ( fact_inventory_snapshots ),
+			            fact_inventory_snapshots[quantity_on_hand] = 0
+			        ),
+			        0
+			    ),
+			    COUNTROWS ( fact_inventory_snapshots )
+			)
+		formatString: 0.00%
+		lineageTag: faf94a00-2961-5192-b8f5-f574ffe4a6f9
+
+	measure 'Stockout Orders' =
+			COALESCE (
+			    CALCULATE (
+			        COUNTROWS ( fact_sales ),
+			        fact_sales[fulfillment_status] = "UNFULFILLED_STOCKOUT"
+			    ),
+			    0
+			)
+		formatString: #,##0
+		lineageTag: cfe6032b-7bac-5200-845a-90a85fe60111
+
+	measure 'Shipped Units' =
+			COALESCE (
+			    CALCULATE (
+			        SUM ( fact_sales[shipped_qty] ),
+			        fact_sales[fulfillment_status] IN { "SHIPPED", "PARTIAL_SHIPPED" }
+			    ),
+			    0
+			)
+		formatString: #,##0
+		lineageTag: 627984cf-bef5-59ce-a883-21595d69c5df
+
+	measure 'Unfulfilled Units' =
+			COALESCE (
+			    CALCULATE (
+			        SUM ( fact_sales[unfulfilled_qty] ),
+			        fact_sales[fulfillment_status] IN { "PARTIAL_SHIPPED", "UNFULFILLED_STOCKOUT" }
+			    ),
+			    0
+			)
+		formatString: #,##0
+		lineageTag: 848d715b-b687-5b7c-a92a-b8de67eb2cb4
+
+	measure 'Unit Fill Rate %' = DIVIDE ( [Shipped Units], [Shipped Units] + [Unfulfilled Units] )
+		formatString: 0.00%
+		lineageTag: 7757f217-65c6-5041-aedc-06af532fa22b
+
+	measure 'Shipped Revenue' =
+			CALCULATE (
+			    SUM ( fact_sales[shipped_revenue] ),
+			    fact_sales[fulfillment_status] IN { "SHIPPED", "PARTIAL_SHIPPED" }
+			)
+		formatString: #,##0.00
+		lineageTag: 9d3eab3f-dc9f-5950-9c4f-ae4cd06fee45
+
+	measure 'Shipped COGS' =
+			CALCULATE (
+			    SUM ( fact_sales[shipped_cogs] ),
+			    fact_sales[fulfillment_status] IN { "SHIPPED", "PARTIAL_SHIPPED" }
+			)
+		formatString: #,##0.00
+		lineageTag: 3dd1026a-4c8f-55ec-9bfa-cef09bfe96e2
+
+	measure 'Average Daily Inventory Value' =
+			AVERAGEX (
+			    VALUES ( fact_inventory_snapshots[snapshot_date] ),
+			    CALCULATE ( SUM ( fact_inventory_snapshots[stock_value] ) )
+			)
+		formatString: #,##0.00
+		lineageTag: 48a2f9d9-01ec-539a-9f47-22f42808b087
+
+	measure 'Period Inventory Turnover' = DIVIDE ( [Shipped COGS], [Average Daily Inventory Value] )
+		formatString: 0.0000
+		lineageTag: 659cbe6e-71bb-5c4e-aae1-f76bd5f742fb
+
+	measure 'Annualized Inventory Turnover' =
+			VAR PeriodDays = COUNTROWS ( VALUES ( fact_inventory_snapshots[snapshot_date] ) )
+			RETURN
+			DIVIDE ( [Period Inventory Turnover] * 365, PeriodDays )
+		formatString: 0.0000
+		lineageTag: 0a42b00a-3f38-5b9f-8243-b3a68ad06234
+
+	measure 'DIO (Days)' =
+			VAR PeriodDays = COUNTROWS ( VALUES ( fact_inventory_snapshots[snapshot_date] ) )
+			RETURN
+			DIVIDE ( PeriodDays, [Period Inventory Turnover] )
+		formatString: 0.00
+		lineageTag: f9e92c85-22f4-53fd-a657-7fd5b137217e
+
+	measure '90-Day COGS' =
+			VAR EndDate = [Latest Snapshot Date]
+			VAR StartDate = EndDate - 89
+			RETURN
+			IF (
+			    ISBLANK ( EndDate ),
+			    BLANK (),
+			    CALCULATE ( [Shipped COGS], DATESBETWEEN ( dim_date[date], StartDate, EndDate ) )
+			)
+		formatString: #,##0.00
+		lineageTag: b6c35a70-e3e6-585a-bd45-fb535b260793
+
+	measure '90-Day Avg Daily Inventory Value' =
+			VAR EndDate = [Latest Snapshot Date]
+			VAR StartDate = EndDate - 89
+			RETURN
+			IF (
+			    ISBLANK ( EndDate ),
+			    BLANK (),
+			    CALCULATE (
+			        AVERAGEX (
+			            VALUES ( fact_inventory_snapshots[snapshot_date] ),
+			            CALCULATE ( SUM ( fact_inventory_snapshots[stock_value] ) )
+			        ),
+			        DATESBETWEEN ( dim_date[date], StartDate, EndDate )
+			    )
+			)
+		formatString: #,##0.00
+		lineageTag: 662a44ee-ffb3-51ef-943b-d64a746e0e5c
+
+	measure '90-Day Period Inventory Turnover' = DIVIDE ( [90-Day COGS], [90-Day Avg Daily Inventory Value] )
+		formatString: 0.0000
+		lineageTag: dcdab29b-7a5d-5520-a906-ece83ab13651
+
+	measure '90-Day Annualized Turnover' =
+			VAR EndDate = [Latest Snapshot Date]
+			VAR StartDate = EndDate - 89
+			VAR PeriodDays =
+			    IF (
+			        ISBLANK ( EndDate ),
+			        BLANK (),
+			        CALCULATE (
+			            COUNTROWS ( VALUES ( fact_inventory_snapshots[snapshot_date] ) ),
+			            DATESBETWEEN ( dim_date[date], StartDate, EndDate )
+			        )
+			    )
+			RETURN
+			DIVIDE ( [90-Day Period Inventory Turnover] * 365, PeriodDays )
+		formatString: 0.0000
+		lineageTag: 328d78cd-c4c8-5fdc-acf0-19909148a5ab
+
+	measure '90-Day DIO (Days)' =
+			VAR EndDate = [Latest Snapshot Date]
+			VAR StartDate = EndDate - 89
+			VAR PeriodDays =
+			    IF (
+			        ISBLANK ( EndDate ),
+			        BLANK (),
+			        CALCULATE (
+			            COUNTROWS ( VALUES ( fact_inventory_snapshots[snapshot_date] ) ),
+			            DATESBETWEEN ( dim_date[date], StartDate, EndDate )
+			        )
+			    )
+			RETURN
+			DIVIDE ( PeriodDays, [90-Day Period Inventory Turnover] )
+		formatString: 0.00
+		lineageTag: fae95ec2-7450-56d9-9112-2be9423662e6
+
+	measure 'MVP Reorder Quantity' = SUM ( fact_reorder_recommendations[mvp_suggested_order_qty] )
+		formatString: #,##0
+		lineageTag: 9f940444-db10-5ad4-94d5-c1c2fd78aade
+
+	measure 'Statistical Reorder Quantity' = SUM ( fact_reorder_recommendations[adv_suggested_order_qty] )
+		formatString: #,##0
+		lineageTag: 2e88afac-05fa-5c4b-a6b6-9df6374d8f7a
+
+	measure 'Reorder Qty Variance (Stat - MVP)' = [Statistical Reorder Quantity] - [MVP Reorder Quantity]
+		formatString: +#,##0;-#,##0;0
+		lineageTag: 2ef02730-c6e0-593a-99d1-e5e3332b2713
+
+	measure 'MVP Suggested Order Cost' = SUM ( fact_reorder_recommendations[mvp_estimated_order_cost] )
+		formatString: #,##0.00
+		lineageTag: c1d3a70d-9b3b-55c8-893f-eaa170377083
+
+	measure 'Advanced Suggested Order Cost' = SUM ( fact_reorder_recommendations[adv_estimated_order_cost] )
+		formatString: #,##0.00
+		lineageTag: f4ad41fb-e7b8-5e86-b639-eabd7730a2a8
+
+	measure 'Reorder Cost Variance (Adv - MVP)' = [Advanced Suggested Order Cost] - [MVP Suggested Order Cost]
+		formatString: +#,##0.00;-#,##0.00;0.00
+		lineageTag: 7f2be6cc-aacf-5f28-923e-977cc50ed647
+
+	measure 'Reorder Alert Count' =
+			COALESCE (
+			    CALCULATE (
+			        COUNTROWS ( fact_reorder_recommendations ),
+			        NOT ( fact_reorder_recommendations[adv_action] IN { "OK", "NO_REORDER_ZERO_DEMAND" } )
+			    ),
+			    0
+			)
+		formatString: #,##0
+		lineageTag: 84b71e3d-9587-58a7-95da-509056896af0
+
+	measure 'Overdue Open PO Units (Reorder)' = SUM ( fact_reorder_recommendations[overdue_open_po_units] )
+		formatString: #,##0
+		lineageTag: 7f9aec67-c7aa-5b56-af89-a0e722a98a46
+
+	measure 'Completed PO Count' =
+			COALESCE (
+			    CALCULATE (
+			        DISTINCTCOUNT ( fact_purchase_orders[po_id] ),
+			        fact_purchase_orders[is_completed_for_otd] = 1
+			    ),
+			    0
+			)
+		formatString: #,##0
+		lineageTag: 91702ffb-d995-505d-a039-a15960b1f6a4
+
+	measure 'Supplier OTD %' =
+			VAR CompletedPOs =
+			    SUMMARIZE (
+			        FILTER ( fact_purchase_orders, fact_purchase_orders[is_completed_for_otd] = 1 ),
+			        fact_purchase_orders[po_id],
+			        "OnTime", MAX ( fact_purchase_orders[is_on_time] )
+			    )
+			VAR TotalCompleted = COUNTROWS ( CompletedPOs )
+			VAR OnTimeCount = COUNTROWS ( FILTER ( CompletedPOs, [OnTime] = 1 ) )
+			RETURN
+			IF ( TotalCompleted >= 3, DIVIDE ( OnTimeCount, TotalCompleted ), BLANK () )
+		formatString: 0.00%
+		lineageTag: 975fd63b-a7c7-5ccf-9b07-8b6fe9450f06
+
+	measure 'Supplier Fill Rate %' =
+			VAR EvalPOCount =
+			    CALCULATE (
+			        DISTINCTCOUNT ( fact_purchase_orders[po_id] ),
+			        fact_purchase_orders[is_fill_evaluated] = 1
+			    )
+			VAR EvalOrdered =
+			    CALCULATE (
+			        SUM ( fact_purchase_orders[ordered_qty] ),
+			        fact_purchase_orders[is_fill_evaluated] = 1
+			    )
+			VAR EvalReceived =
+			    CALCULATE (
+			        SUM ( fact_purchase_orders[received_qty] ),
+			        fact_purchase_orders[is_fill_evaluated] = 1
+			    )
+			RETURN
+			IF ( EvalPOCount >= 3 && EvalOrdered > 0, DIVIDE ( EvalReceived, EvalOrdered ), BLANK () )
+		formatString: 0.00%
+		lineageTag: 224e1a51-ef1a-5ea1-ab02-4334b5c35c77
+
+	measure 'Supplier Avg Delay (Days)' =
+			VAR CompletedPODelays =
+			    SUMMARIZE (
+			        FILTER ( fact_purchase_orders, fact_purchase_orders[is_completed_for_otd] = 1 ),
+			        fact_purchase_orders[po_id],
+			        "DelayDays", MAX ( fact_purchase_orders[delay_days] )
+			    )
+			RETURN
+			IF (
+			    COUNTROWS ( CompletedPODelays ) >= 3,
+			    AVERAGEX ( CompletedPODelays, [DelayDays] ),
+			    BLANK ()
+			)
+		formatString: 0.00
+		lineageTag: c6c92afe-4221-5def-82e1-323d0447637c
+
+	measure 'Supplier Delay Penalty Score' =
+			VAR AvgDelay = [Supplier Avg Delay (Days)]
+			RETURN
+			IF ( NOT ISBLANK ( AvgDelay ), MAX ( 0, 100 - 5 * AvgDelay ), BLANK () )
+		formatString: 0.00
+		lineageTag: 8dbebbc3-3674-52be-8ddd-f40e9ffa723a
+
+	measure 'Supplier Composite Score' =
+			VAR OtdPct = [Supplier OTD %]
+			VAR FillPct = [Supplier Fill Rate %]
+			VAR DelayScore = [Supplier Delay Penalty Score]
+			RETURN
+			IF (
+			    NOT ISBLANK ( OtdPct ) && NOT ISBLANK ( FillPct ) && NOT ISBLANK ( DelayScore ),
+			    0.50 * ( OtdPct * 100 ) + 0.35 * ( FillPct * 100 ) + 0.15 * DelayScore,
+			    BLANK ()
+			)
+		formatString: 0.00
+		lineageTag: a8e3a191-79ab-5f0b-824e-b806de12bf34
+
+	measure 'Overdue Open PO Count' =
+			COALESCE (
+			    CALCULATE (
+			        DISTINCTCOUNT ( fact_purchase_orders[po_id] ),
+			        fact_purchase_orders[is_overdue_open] = 1
+			    ),
+			    0
+			)
+		formatString: #,##0
+		lineageTag: 360ba284-2248-5cb9-a21e-2863200ad097
+
+	measure 'Annual Consumption Value (ABC)' = SUM ( dim_product[annual_consumption_value] )
+		formatString: #,##0.00
+		lineageTag: 006e885f-9977-5aff-9d71-6b6f771a20ba
+
+	measure 'ABC Classification Label' =
+			IF (
+			    HASONEVALUE ( dim_product[abc_class] ),
+			    SELECTEDVALUE ( dim_product[abc_class] ),
+			    "Multiple"
+			)
+		lineageTag: 4f20c17c-29a3-5ee0-81f7-5b39b2e54a06
+
+	column _Dummy
+		dataType: string
+		isHidden
+		lineageTag: 2bb5f253-8d0a-5334-8d9e-408b999d3994
+		summarizeBy: none
+		sourceColumn: _Dummy
+
+	partition _Measures = m
+		mode: import
+		source =
+				let
+				    Source = #table({"_Dummy"}, {})
+				in
+				    Source
+

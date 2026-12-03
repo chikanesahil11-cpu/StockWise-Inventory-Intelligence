@@ -1,0 +1,212 @@
+table fact_purchase_orders
+	lineageTag: 01a0e3c6-13b7-56f8-b4a0-5cc39ee2c3fd
+
+	column po_item_id
+		dataType: int64
+		isKey
+		formatString: 0
+		lineageTag: cc61accd-34b0-5d03-8108-1dd49c6e525c
+		summarizeBy: sum
+		sourceColumn: po_item_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column po_id
+		dataType: int64
+		formatString: 0
+		lineageTag: c96dc299-693d-52c2-bdf6-fd5edfe1bf45
+		summarizeBy: sum
+		sourceColumn: po_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column po_number
+		dataType: string
+		lineageTag: 4f888a2c-671c-55e7-952e-6ce7e93acaee
+		summarizeBy: none
+		sourceColumn: po_number
+
+	column order_date_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 3f6fdf97-bc65-575a-b656-c18e880b8770
+		summarizeBy: none
+		sourceColumn: order_date_key
+
+	column order_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: d7ddca33-a4ad-52e5-9e61-ba692a6429aa
+		summarizeBy: none
+		sourceColumn: order_date
+
+		variation Variation
+			isDefault
+			relationship: 7ee7caf6-08f3-4c6b-95fb-2d31ed829904
+			defaultHierarchy: LocalDateTable_e3bb6468-cc9d-4199-9449-25ea262fef15.'Date Hierarchy'
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column expected_delivery_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 59362144-d493-56cb-b734-139cf41bbfa2
+		summarizeBy: none
+		sourceColumn: expected_delivery_date
+
+		variation Variation
+			isDefault
+			relationship: cb03fe00-46f2-4fff-a591-d62e351900ea
+			defaultHierarchy: LocalDateTable_2677a74c-ca8d-47f9-80d9-f68dae2538cb.'Date Hierarchy'
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column final_delivery_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 309a1e95-d5e2-5518-a232-796af7b18886
+		summarizeBy: none
+		sourceColumn: final_delivery_date
+
+		variation Variation
+			isDefault
+			relationship: 222434d2-acee-46c0-84a0-c17578e06fe7
+			defaultHierarchy: LocalDateTable_ace78601-ad71-4aee-b5d6-13ba7a9f92cf.'Date Hierarchy'
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column supplier_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 5f7f1924-cd13-5637-9a7c-7c519efc0791
+		summarizeBy: none
+		sourceColumn: supplier_id
+
+	column warehouse_id
+		dataType: int64
+		formatString: 0
+		lineageTag: e81bb495-6aaf-5e7c-9497-00a4d018ea14
+		summarizeBy: none
+		sourceColumn: warehouse_id
+
+	column product_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 56a2c1a0-5f46-50ea-8dfc-41dd11b63e63
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column status
+		dataType: string
+		lineageTag: cf5ecf60-be49-532c-b3bd-b8bcfca92568
+		summarizeBy: none
+		sourceColumn: status
+
+	column ordered_qty
+		dataType: int64
+		formatString: #,##0
+		lineageTag: d3118920-1a69-58f3-a537-e0478395d9e0
+		summarizeBy: sum
+		sourceColumn: ordered_qty
+
+	column received_qty
+		dataType: int64
+		formatString: #,##0
+		lineageTag: 27386cf3-bab5-5b4a-a830-f2990291b259
+		summarizeBy: sum
+		sourceColumn: received_qty
+
+	column remaining_open_qty
+		dataType: int64
+		formatString: #,##0
+		lineageTag: 179f8704-9d5c-511f-bb9b-c5a10f9c9862
+		summarizeBy: sum
+		sourceColumn: remaining_open_qty
+
+	column unit_cost
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: f80aaad2-21f7-5044-848d-863cd7554a97
+		summarizeBy: sum
+		sourceColumn: unit_cost
+
+		annotation SummarizationSetBy = Automatic
+
+	column ordered_value
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: 9d21aaa6-80e6-54c1-81bd-5d95943c3b48
+		summarizeBy: sum
+		sourceColumn: ordered_value
+
+	column received_value
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: 2d1d6ec7-c17a-55f0-bbd2-08d3b57a5a88
+		summarizeBy: sum
+		sourceColumn: received_value
+
+	column delay_days
+		dataType: int64
+		formatString: #,##0
+		lineageTag: 415d2865-a93f-5da2-b23a-bf72451bf3a9
+		summarizeBy: sum
+		sourceColumn: delay_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column actual_lead_time_days
+		dataType: int64
+		formatString: #,##0
+		lineageTag: 345fade8-a639-57aa-adaa-a08e1f6f5093
+		summarizeBy: sum
+		sourceColumn: actual_lead_time_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_completed_for_otd
+		dataType: int64
+		formatString: 0
+		lineageTag: 7b6837ff-8829-501a-a484-5e1831d28959
+		summarizeBy: sum
+		sourceColumn: is_completed_for_otd
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_on_time
+		dataType: int64
+		formatString: 0
+		lineageTag: 7299cd1a-8d18-573e-9ea0-a3b2535a002a
+		summarizeBy: sum
+		sourceColumn: is_on_time
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_overdue_open
+		dataType: int64
+		formatString: 0
+		lineageTag: 2800322d-2606-5d05-b729-8c5cff07ee8f
+		summarizeBy: sum
+		sourceColumn: is_overdue_open
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_fill_evaluated
+		dataType: int64
+		formatString: 0
+		lineageTag: 22ce1487-9754-5176-bfcd-2e188de58370
+		summarizeBy: sum
+		sourceColumn: is_fill_evaluated
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_purchase_orders = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("C:\Users\QUIKCARE COMPUTERS\OneDrive\Desktop\StockWise — Inventory Intelligence & Replenishment\outputs\powerbi_data\fact_purchase_orders.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"po_item_id", Int64.Type}, {"po_id", Int64.Type}, {"po_number", type text}, {"order_date_key", Int64.Type}, {"order_date", type date}, {"expected_delivery_date", type date}, {"final_delivery_date", type date}, {"supplier_id", Int64.Type}, {"warehouse_id", Int64.Type}, {"product_id", Int64.Type}, {"status", type text}, {"ordered_qty", Int64.Type}, {"received_qty", Int64.Type}, {"remaining_open_qty", Int64.Type}, {"unit_cost", type number}, {"ordered_value", type number}, {"received_value", type number}, {"delay_days", Int64.Type}, {"actual_lead_time_days", Int64.Type}, {"is_completed_for_otd", Int64.Type}, {"is_on_time", Int64.Type}, {"is_overdue_open", Int64.Type}, {"is_fill_evaluated", Int64.Type}}, "en-US")
+				in
+				    Typed
+

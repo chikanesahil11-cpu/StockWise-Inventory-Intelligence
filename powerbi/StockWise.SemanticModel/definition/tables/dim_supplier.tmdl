@@ -1,0 +1,108 @@
+table dim_supplier
+	lineageTag: 4575cedc-5c1f-5ac2-8cd1-e408cd45fc4f
+
+	column supplier_id
+		dataType: int64
+		isKey
+		formatString: 0
+		lineageTag: 4d2ee51d-b776-52f4-8daa-c3a981ad973a
+		summarizeBy: none
+		sourceColumn: supplier_id
+
+	column supplier_code
+		dataType: string
+		lineageTag: 4b22dab0-778b-5a05-92bb-e4d88f730a79
+		summarizeBy: none
+		sourceColumn: supplier_code
+
+	column supplier_name
+		dataType: string
+		lineageTag: afbeddec-4e7a-5f5f-bbbd-ef1b45687df0
+		summarizeBy: none
+		sourceColumn: supplier_name
+
+	column country
+		dataType: string
+		lineageTag: e647230d-3fbf-585c-a45c-80325b0b30ae
+		summarizeBy: none
+		sourceColumn: country
+
+	column promised_lead_time_days
+		dataType: int64
+		formatString: 0
+		lineageTag: c5080c10-6ade-59a1-ab36-7a1e2121816c
+		summarizeBy: none
+		sourceColumn: promised_lead_time_days
+
+	column payment_terms_days
+		dataType: int64
+		formatString: 0
+		lineageTag: 1a7b6e04-4b78-59c5-aecd-9780d8d7f64f
+		summarizeBy: none
+		sourceColumn: payment_terms_days
+
+	column is_active
+		dataType: int64
+		formatString: 0
+		lineageTag: fed19825-5f4b-5af1-8a0d-5e6fc1ce9de8
+		summarizeBy: none
+		sourceColumn: is_active
+
+	column completed_po_count
+		dataType: int64
+		formatString: #,##0
+		lineageTag: dff1860f-4401-5d83-83c4-2120c978aa78
+		summarizeBy: none
+		sourceColumn: completed_po_count
+
+	column otd_rate_pct
+		dataType: double
+		formatString: 0.00
+		lineageTag: 392a59c1-0605-5920-98b9-c535851536cc
+		summarizeBy: none
+		sourceColumn: otd_rate_pct
+
+	column fill_rate_pct
+		dataType: double
+		formatString: 0.00
+		lineageTag: 74349310-bc5d-5afc-9601-44f29ac9ef04
+		summarizeBy: none
+		sourceColumn: fill_rate_pct
+
+	column avg_delay_days
+		dataType: double
+		formatString: 0.00
+		lineageTag: aed90e36-f636-5ba8-adea-e9378c362348
+		summarizeBy: none
+		sourceColumn: avg_delay_days
+
+	column delay_penalty_score
+		dataType: double
+		formatString: 0.00
+		lineageTag: 54b86dc4-8b3b-5211-a0d5-3d2fbe85ceef
+		summarizeBy: none
+		sourceColumn: delay_penalty_score
+
+	column composite_score
+		dataType: double
+		formatString: 0.00
+		lineageTag: 3f6b6a01-a3c6-5947-83cd-99818084c73f
+		summarizeBy: none
+		sourceColumn: composite_score
+
+	column performance_tier
+		dataType: string
+		lineageTag: d9f3de83-101a-5e7c-96fe-56ee69b0bb91
+		summarizeBy: none
+		sourceColumn: performance_tier
+
+	partition dim_supplier = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("C:\Users\QUIKCARE COMPUTERS\OneDrive\Desktop\StockWise — Inventory Intelligence & Replenishment\outputs\powerbi_data\dim_supplier.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"supplier_id", Int64.Type}, {"supplier_code", type text}, {"supplier_name", type text}, {"country", type text}, {"promised_lead_time_days", Int64.Type}, {"payment_terms_days", Int64.Type}, {"is_active", Int64.Type}, {"completed_po_count", Int64.Type}, {"otd_rate_pct", type number}, {"fill_rate_pct", type number}, {"avg_delay_days", type number}, {"delay_penalty_score", type number}, {"composite_score", type number}, {"performance_tier", type text}}, "en-US")
+				in
+				    Typed
+

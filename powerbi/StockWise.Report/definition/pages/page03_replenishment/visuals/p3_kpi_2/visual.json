@@ -1,0 +1,37 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.5.0/schema.json",
+  "name": "p3_kpi_2",
+  "position": {
+    "x": 226,
+    "y": 122,
+    "z": 301,
+    "height": 80,
+    "width": 198,
+    "tabOrder": 301
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Statistical Reorder Quantity"
+                }
+              },
+              "queryRef": "_Measures.Statistical Reorder Quantity",
+              "nativeQueryRef": "Statistical Reorder Quantity"
+            }
+          ]
+        }
+      }
+    }
+  }
+}
