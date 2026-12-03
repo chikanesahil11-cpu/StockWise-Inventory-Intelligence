@@ -53,9 +53,10 @@ class TestFastApiBackendAndReconciliation(unittest.TestCase):
         env = os.environ.copy()
         env["STOCKWISE_REQUIRE_LOCAL_DB"] = "1"
         repo_root = Path(__file__).resolve().parent.parent
-        # Point uvicorn subprocess directly at the isolated fixture DB via bootstrap snippet
+        # Point uvicorn subprocess directly at the isolated fixture DB & DATA_DIR
         script = (
             "import config.settings as s, uvicorn; "
+            f"s.DATA_DIR = __import__('pathlib').Path(r'{cls.tmpdir.name}'); "
             f"s.DATABASE_PATH = __import__('pathlib').Path(r'{cls.db_path}'); "
             "from backend.app import app; "
             f"uvicorn.run(app, host='127.0.0.1', port={port}, log_level='warning')"
@@ -214,6 +215,97 @@ class TestFastApiBackendAndReconciliation(unittest.TestCase):
         ):
             with self.assertRaises(FileNotFoundError):
                 ensure_database()
+
+    def test_07_http_import_workflow_dataset_switch_and_sku_supplier_filters(self) -> None:
+        # 1. Verify global SKU & Supplier filters on demo dataset
+        unfiltered = requests.get(
+            f"{self.base_url}/api/executive-overview",
+            params={"dataset": "demo"},
+            timeout=15,
+        ).json()
+        filtered_sku = requests.get(
+            f"{self.base_url}/api/executive-overview",
+            params={"dataset": "demo", "skus": "SKU-001,SKU-002"},
+            timeout=15,
+        )
+        self.assertEqual(filtered_sku.status_code, 200)
+        fsku = filtered_sku.json()
+        self.assertEqual(fsku["dataset_source"], "demo")
+        self.assertTrue(fsku["kpis"]["scoped"])
+        self.assertLess(fsku["kpis"]["active_pairs"], unfiltered["kpis"]["active_pairs"])
+
+        filtered_sup = requests.get(
+            f"{self.base_url}/api/executive-overview",
+            params={"dataset": "demo", "suppliers": "SUP-001"},
+            timeout=15,
+        )
+        self.assertEqual(filtered_sup.status_code, 200)
+        fsup = filtered_sup.json()
+        self.assertTrue(fsup["kpis"]["scoped"])
+        self.assertLess(fsup["kpis"]["active_pairs"], unfiltered["kpis"]["active_pairs"])
+
+        # 2. Verify Import schema & CSV template endpoints
+        schema_resp = requests.get(f"{self.base_url}/api/import/schema", timeout=10)
+        self.assertEqual(schema_resp.status_code, 200)
+        sdata = schema_resp.json()
+        self.assertIn("inventory", sdata["dataset_types"])
+        self.assertIn("stock_movements", sdata["dataset_types"])
+
+        tpl_resp = requests.get(f"{self.base_url}/api/import/template/inventory?fmt=csv", timeout=10)
+        self.assertEqual(tpl_resp.status_code, 200)
+        self.assertIn("snapshot_date", tpl_resp.text)
+
+        dict_resp = requests.get(f"{self.base_url}/api/import/data-dictionary?fmt=json", timeout=10)
+        self.assertEqual(dict_resp.status_code, 200)
+        self.assertIn("fields", dict_resp.json())
+
+        # 3. Stage, validate, and commit CSV template via multipart HTTP endpoints
+        stage_resp = requests.post(
+            f"{self.base_url}/api/import/stage",
+            data={"dataset_type": "inventory"},
+            files={"file": ("http_inventory.csv", tpl_resp.content, "text/csv")},
+            timeout=15,
+        )
+        self.assertEqual(stage_resp.status_code, 200)
+        staged = stage_resp.json()
+        self.assertIn("stage_id", staged)
+        self.assertIn("suggested_mapping", staged)
+
+        val_resp = requests.post(
+            f"{self.base_url}/api/import/validate",
+            json={
+                "stage_id": staged["stage_id"],
+                "dataset_type": "inventory",
+                "mapping": staged["suggested_mapping"],
+            },
+            timeout=15,
+        )
+        self.assertEqual(val_resp.status_code, 200)
+        val_json = val_resp.json()
+        self.assertGreater(val_json["valid_rows"], 0)
+        self.assertEqual(val_json["rejected_rows"], 0)
+
+        commit_resp = requests.post(
+            f"{self.base_url}/api/import/commit",
+            json={"stage_id": staged["stage_id"], "validation_id": val_json["validation_id"]},
+            timeout=15,
+        )
+        self.assertEqual(commit_resp.status_code, 200)
+        self.assertGreater(commit_resp.json()["imported_rows"], 0)
+
+        # 4. Query imported dataset + verify completeness & reset back to demo-only
+        ds_resp = requests.get(f"{self.base_url}/api/datasets", timeout=10)
+        self.assertEqual(ds_resp.status_code, 200)
+        self.assertTrue(ds_resp.json()["imported"]["available"])
+
+        imp_ov = requests.get(f"{self.base_url}/api/executive-overview?dataset=imported", timeout=15)
+        self.assertEqual(imp_ov.status_code, 200)
+        self.assertEqual(imp_ov.json()["dataset_source"], "imported")
+        self.assertFalse(imp_ov.json()["availability"]["stock_movements"])
+
+        reset_resp = requests.post(f"{self.base_url}/api/datasets/reset", timeout=10)
+        self.assertEqual(reset_resp.status_code, 200)
+        self.assertFalse(reset_resp.json()["status"]["imported"]["available"])
 
 
 if __name__ == "__main__":

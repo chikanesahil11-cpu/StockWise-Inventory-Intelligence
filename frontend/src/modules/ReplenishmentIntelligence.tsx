@@ -126,10 +126,10 @@ export function ReplenishmentIntelligence({
           tone="gold"
         />
         <KpiCard
-          label="Safety Stock Pool (MVP vs Stat)"
+          label="Safety Stock Pool"
           value={`${fmtNum(s.mvp_total_safety_stock_units)} vs ${fmtNum(s.adv_total_safety_stock_units)}`}
-          subtext={`Est. order cost diff: ${s.order_cost_diff >= 0 ? '+' : ''}${fmtNum(s.order_cost_diff, 2)}`}
-          tooltip="Total safety-stock buffer units; lower spend is NOT automatically realized savings if stockout risk changes."
+          subtext={`Order diff: ${s.order_cost_diff >= 0 ? '+' : ''}${fmtNum(s.order_cost_diff, 2)}`}
+          tooltip="MVP 7-day vs Statistical Z=1.65 buffer units; lower spend is NOT automatically realized savings if stockout risk changes."
           tone="neutral"
         />
         <KpiCard
@@ -246,9 +246,9 @@ export function ReplenishmentIntelligence({
                   }
                   className="px-2.5 py-1 rounded text-[11px] font-medium cursor-pointer"
                   style={{
-                    backgroundColor: active ? 'var(--accent-gold-soft)' : 'var(--bg-surface)',
-                    border: `1px solid ${active ? 'var(--accent-gold)' : 'var(--border-subtle)'}`,
-                    color: active ? 'var(--accent-gold)' : 'var(--text-secondary)',
+                    backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-surface)',
+                    border: `1px solid ${active ? 'var(--border-hover)' : 'var(--border-subtle)'}`,
+                    color: active ? 'var(--accent-platinum-strong)' : 'var(--text-secondary)',
                   }}
                 >
                   {act}

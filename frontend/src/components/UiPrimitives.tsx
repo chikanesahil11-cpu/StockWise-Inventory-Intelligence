@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ChevronLeft,
   ChevronRight,
+  Database,
   Info,
   RotateCcw,
   ShieldCheck,
@@ -12,29 +13,31 @@ import type { ThemeMode } from '../types';
 export function getChartColors(theme: ThemeMode) {
   if (theme === 'light') {
     return {
-      gold: '#A98B4E',
-      blue: '#4E729A',
-      success: '#3E825E',
-      warning: '#B57F2E',
-      critical: '#B84D4D',
-      text: '#20242B',
-      muted: '#707782',
-      grid: '#E2DED4',
-      surface: '#FFFFFF',
-      border: '#E2DED4',
+      gold: '#475569',
+      blue: '#2D6B99',
+      success: '#1E8A5E',
+      warning: '#B57B20',
+      critical: '#C74646',
+      text: '#0F172A',
+      muted: '#64748B',
+      grid: 'rgba(15, 23, 42, 0.08)',
+      surface: 'rgba(255, 255, 255, 0.96)',
+      border: 'rgba(15, 23, 42, 0.12)',
+      coolGrey: '#94A3B8',
     };
   }
   return {
-    gold: '#D6B875',
-    blue: '#8FA9C4',
-    success: '#6EAD8A',
-    warning: '#D9A65A',
-    critical: '#D97979',
-    text: '#F3F1EB',
-    muted: '#A5ADB7',
-    grid: '#232E3A',
-    surface: '#131A22',
-    border: '#293440',
+    gold: '#C7D0D8',
+    blue: '#7CB2D4',
+    success: '#4EBC8B',
+    warning: '#DFA955',
+    critical: '#E57A7A',
+    text: '#F2F4F7',
+    muted: '#8C97A4',
+    grid: 'rgba(255, 255, 255, 0.065)',
+    surface: 'rgba(22, 27, 34, 0.95)',
+    border: 'rgba(255, 255, 255, 0.12)',
+    coolGrey: '#64707D',
   };
 }
 
@@ -49,50 +52,57 @@ export function KpiCard({
   value: string;
   subtext?: string;
   tooltip?: string;
-  tone?: 'neutral' | 'gold' | 'success' | 'warning' | 'critical';
+  tone?: 'neutral' | 'gold' | 'platinum' | 'success' | 'warning' | 'critical';
 }) {
-  const accentColor =
-    tone === 'gold'
-      ? 'var(--accent-gold)'
+  const dotColor =
+    tone === 'gold' || tone === 'platinum'
+      ? 'var(--accent-platinum)'
       : tone === 'success'
         ? 'var(--status-success)'
         : tone === 'warning'
           ? 'var(--status-warning)'
           : tone === 'critical'
             ? 'var(--status-critical)'
-            : 'var(--border-subtle)';
+            : null;
 
   return (
-    <div
-      className="sw-card sw-card-hover p-4 flex flex-col justify-between min-h-[106px]"
-      style={{ borderTop: `2px solid ${accentColor}` }}
-    >
+    <div className="sw-kpi-card px-4 py-3.5 flex flex-col justify-between min-h-[104px]">
       <div className="flex items-center justify-between gap-2">
-        <span
-          className="text-[11px] font-semibold uppercase tracking-wider"
-          style={{ color: 'var(--text-secondary)' }}
-        >
-          {label}
-        </span>
-        {tooltip && (
+        <div className="flex items-center gap-1.5 min-w-0">
+          {dotColor && (
+            <span
+              className="inline-block w-1.5 h-1.5 rounded-full shrink-0"
+              style={{ backgroundColor: dotColor }}
+              aria-hidden="true"
+            />
+          )}
           <span
+            className="text-[11px] font-medium uppercase tracking-[0.06em] truncate"
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            {label}
+          </span>
+        </div>
+        {tooltip && (
+          <button
+            type="button"
             title={tooltip}
-            aria-label={tooltip}
-            className="cursor-help opacity-75 hover:opacity-100"
+            aria-label={`${label}: ${tooltip}`}
+            className="cursor-help opacity-55 hover:opacity-100 rounded p-0.5 shrink-0 transition-opacity"
             style={{ color: 'var(--text-secondary)' }}
           >
             <Info size={13} />
-          </span>
+          </button>
         )}
       </div>
       <div
-        className="text-xl sm:text-2xl font-semibold tabular-nums mt-1.5 tracking-tight"
+        className="sw-display text-[22px] sm:text-[24px] font-semibold tabular-nums mt-1.5 tracking-[-0.025em] leading-tight"
         style={{ color: 'var(--text-primary)' }}
       >
         {value}
       </div>
       {subtext && (
-        <div className="text-xs mt-1 tabular-nums" style={{ color: 'var(--text-secondary)' }}>
+        <div className="text-[11px] mt-1.5 tabular-nums truncate" style={{ color: 'var(--text-secondary)' }}>
           {subtext}
         </div>
       )}
@@ -105,7 +115,7 @@ export function StatusBadge({
   tone = 'neutral',
 }: {
   label: string;
-  tone?: 'neutral' | 'gold' | 'blue' | 'success' | 'warning' | 'critical';
+  tone?: 'neutral' | 'gold' | 'platinum' | 'blue' | 'success' | 'warning' | 'critical';
 }) {
   const styles: Record<string, { bg: string; color: string; border: string }> = {
     neutral: {
@@ -114,35 +124,40 @@ export function StatusBadge({
       border: 'var(--border-subtle)',
     },
     gold: {
-      bg: 'var(--accent-gold-soft)',
-      color: 'var(--accent-gold)',
-      border: 'var(--accent-gold)',
+      bg: 'var(--accent-soft)',
+      color: 'var(--accent-platinum-strong)',
+      border: 'var(--border-subtle)',
+    },
+    platinum: {
+      bg: 'var(--accent-soft)',
+      color: 'var(--accent-platinum-strong)',
+      border: 'var(--border-subtle)',
     },
     blue: {
-      bg: 'rgba(143, 169, 196, 0.14)',
-      color: 'var(--accent-blue)',
-      border: 'rgba(143, 169, 196, 0.35)',
+      bg: 'rgba(124, 178, 212, 0.12)',
+      color: 'var(--status-info)',
+      border: 'rgba(124, 178, 212, 0.24)',
     },
     success: {
-      bg: 'rgba(110, 173, 138, 0.14)',
+      bg: 'rgba(78, 188, 139, 0.12)',
       color: 'var(--status-success)',
-      border: 'rgba(110, 173, 138, 0.35)',
+      border: 'rgba(78, 188, 139, 0.24)',
     },
     warning: {
-      bg: 'rgba(217, 166, 90, 0.14)',
+      bg: 'rgba(223, 169, 85, 0.12)',
       color: 'var(--status-warning)',
-      border: 'rgba(217, 166, 90, 0.35)',
+      border: 'rgba(223, 169, 85, 0.24)',
     },
     critical: {
-      bg: 'rgba(217, 121, 121, 0.14)',
+      bg: 'rgba(229, 122, 122, 0.12)',
       color: 'var(--status-critical)',
-      border: 'rgba(217, 121, 121, 0.35)',
+      border: 'rgba(229, 122, 122, 0.24)',
     },
   };
   const s = styles[tone] ?? styles.neutral;
   return (
     <span
-      className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold tracking-wide whitespace-nowrap"
+      className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium tracking-wide whitespace-nowrap"
       style={{ backgroundColor: s.bg, color: s.color, border: `1px solid ${s.border}` }}
     >
       {label}
@@ -152,7 +167,7 @@ export function StatusBadge({
 
 export function actionTone(
   action: string,
-): 'neutral' | 'gold' | 'blue' | 'success' | 'warning' | 'critical' {
+): 'neutral' | 'platinum' | 'blue' | 'success' | 'warning' | 'critical' {
   if (action.includes('URGENT') || action === 'CRITICAL' || action === 'HIGH_RISK' || action === 'DECLINING') {
     return 'critical';
   }
@@ -165,7 +180,7 @@ export function actionTone(
   if (action === 'EXCELLENT' || action === 'OK' || action === 'NORMAL_OR_FAST' || action === 'GROWING') {
     return 'success';
   }
-  if (action === 'A') return 'gold';
+  if (action === 'A') return 'platinum';
   return 'neutral';
 }
 
@@ -179,13 +194,16 @@ export function SectionHeader({
   right?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3 mb-3">
+    <div className="flex flex-wrap items-end justify-between gap-3 mb-3.5">
       <div>
-        <h2 className="text-base font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>
+        <h2
+          className="sw-display text-[15px] font-semibold tracking-[-0.015em]"
+          style={{ color: 'var(--text-primary)' }}
+        >
           {title}
         </h2>
         {subtitle && (
-          <p className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+          <p className="text-[12px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
             {subtitle}
           </p>
         )}
@@ -195,20 +213,86 @@ export function SectionHeader({
   );
 }
 
-export function SyntheticNoticeBanner({ notice, asOfDate }: { notice: string; asOfDate: string }) {
+export function SyntheticNoticeBanner({
+  notice,
+  asOfDate,
+  datasetMode,
+}: {
+  notice: string;
+  asOfDate: string;
+  datasetMode: 'demo' | 'imported';
+}) {
+  const isImported = datasetMode === 'imported';
   return (
     <div
-      className="sw-card px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
-      style={{ borderLeft: '3px solid var(--accent-gold)' }}
+      className="rounded-lg px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11.5px]"
+      style={{
+        backgroundColor: 'var(--bg-surface)',
+        border: '1px solid var(--border-subtle)',
+      }}
     >
-      <div className="flex items-center gap-2">
-        <ShieldCheck size={15} style={{ color: 'var(--accent-gold)' }} />
-        <span>
-          <strong style={{ color: 'var(--accent-gold)' }}>SYNTHETIC DATA DISCLOSURE:</strong>{' '}
-          <span style={{ color: 'var(--text-secondary)' }}>{notice}</span>
+      <div className="flex items-center gap-2 min-w-0">
+        {isImported ? (
+          <Database size={14} className="shrink-0" style={{ color: 'var(--status-info)' }} />
+        ) : (
+          <ShieldCheck size={14} className="shrink-0" style={{ color: 'var(--accent-platinum)' }} />
+        )}
+        <span className="truncate sm:whitespace-normal">
+          <span
+            className="font-semibold"
+            style={{ color: isImported ? 'var(--status-info)' : 'var(--accent-platinum-strong)' }}
+          >
+            {isImported ? 'User Imported Dataset' : 'Synthetic Demo Data'}
+          </span>
+          <span style={{ color: 'var(--text-muted)' }}> · </span>
+          <span style={{ color: 'var(--text-secondary)' }}>
+            {isImported
+              ? 'Analytics computed from validated uploads in isolated storage (demo dataset untouched).'
+              : notice}
+          </span>
         </span>
       </div>
-      <StatusBadge label={`Snapshot Anchor: ${asOfDate}`} tone="gold" />
+      <StatusBadge label={`As of ${asOfDate}`} tone={isImported ? 'blue' : 'platinum'} />
+    </div>
+  );
+}
+
+export function UnavailableDatasetNotice({
+  title,
+  reason,
+  onOpenImport,
+}: {
+  title: string;
+  reason: string;
+  onOpenImport?: () => void;
+}) {
+  return (
+    <div
+      className="sw-card p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+      style={{ borderLeft: '3px solid var(--status-warning)' }}
+    >
+      <div className="space-y-1">
+        <div className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+          {title} — Unavailable on Active Imported Dataset
+        </div>
+        <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+          {reason}
+        </div>
+      </div>
+      {onOpenImport && (
+        <button
+          type="button"
+          onClick={onOpenImport}
+          className="sw-btn px-3 py-1.5 rounded text-xs font-medium cursor-pointer shrink-0"
+          style={{
+            backgroundColor: 'var(--bg-elevated)',
+            border: '1px solid var(--border-hover)',
+            color: 'var(--text-primary)',
+          }}
+        >
+          Import Required Data
+        </button>
+      )}
     </div>
   );
 }
@@ -219,7 +303,7 @@ export function LoadingState({ label = 'Computing ledger-reconciled analytics...
       <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--text-secondary)' }}>
         <span
           className="inline-block w-2.5 h-2.5 rounded-full animate-pulse"
-          style={{ backgroundColor: 'var(--accent-gold)' }}
+          style={{ backgroundColor: 'var(--accent-platinum)' }}
         />
         {label}
       </div>
@@ -255,11 +339,12 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
       </div>
       {onRetry && (
         <button
+          type="button"
           onClick={onRetry}
-          className="px-3 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 cursor-pointer"
+          className="sw-btn px-3 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 cursor-pointer"
           style={{
             backgroundColor: 'var(--bg-elevated)',
-            border: '1px solid var(--accent-gold)',
+            border: '1px solid var(--border-hover)',
             color: 'var(--text-primary)',
           }}
         >
@@ -289,11 +374,12 @@ export function EmptyState({
       </div>
       {onReset && (
         <button
+          type="button"
           onClick={onReset}
-          className="mt-2 px-3 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 cursor-pointer"
+          className="sw-btn mt-2 px-3 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 cursor-pointer"
           style={{
             backgroundColor: 'var(--bg-elevated)',
-            border: '1px solid var(--accent-gold)',
+            border: '1px solid var(--border-hover)',
             color: 'var(--text-primary)',
           }}
         >
@@ -326,17 +412,19 @@ export function PaginationBar({
       </span>
       <div className="flex items-center gap-1.5">
         <button
+          type="button"
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
-          className="px-2.5 py-1 rounded flex items-center gap-1 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          className="sw-btn px-2.5 py-1 rounded flex items-center gap-1 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
           style={{ backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
         >
           <ChevronLeft size={13} /> Prev
         </button>
         <button
+          type="button"
           disabled={page >= totalPages}
           onClick={() => onPageChange(page + 1)}
-          className="px-2.5 py-1 rounded flex items-center gap-1 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          className="sw-btn px-2.5 py-1 rounded flex items-center gap-1 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
           style={{ backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
         >
           Next <ChevronRight size={13} />

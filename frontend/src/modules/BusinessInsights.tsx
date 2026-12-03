@@ -49,9 +49,9 @@ export function BusinessInsights({
             onClick={() => setSevFilter(sev)}
             className="px-3 py-1.5 rounded text-xs font-medium cursor-pointer"
             style={{
-              backgroundColor: sevFilter === sev ? 'var(--accent-gold-soft)' : 'var(--bg-surface)',
-              border: `1px solid ${sevFilter === sev ? 'var(--accent-gold)' : 'var(--border-subtle)'}`,
-              color: sevFilter === sev ? 'var(--accent-gold)' : 'var(--text-secondary)',
+              backgroundColor: sevFilter === sev ? 'var(--accent-soft)' : 'var(--bg-surface)',
+              border: `1px solid ${sevFilter === sev ? 'var(--border-hover)' : 'var(--border-subtle)'}`,
+              color: sevFilter === sev ? 'var(--accent-platinum-strong)' : 'var(--text-secondary)',
             }}
           >
             {sev === 'ALL' ? `All Insights (${data.insights.length})` : sev}
@@ -68,7 +68,7 @@ export function BusinessInsights({
               <div className="space-y-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Lightbulb size={16} style={{ color: 'var(--accent-gold)' }} />
+                    <Lightbulb size={16} style={{ color: 'var(--accent-platinum)' }} />
                     <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
                       {ins.category}
                     </span>
@@ -89,7 +89,7 @@ export function BusinessInsights({
                     <span style={{ color: 'var(--text-secondary)' }}>{ins.observation}</span>
                   </div>
                   <div className="sw-elevated p-2.5 tabular-nums">
-                    <span className="font-semibold" style={{ color: 'var(--accent-gold)' }}>2. Supporting KPI / Evidence: </span>
+                    <span className="font-semibold" style={{ color: 'var(--accent-platinum-strong)' }}>2. Supporting KPI / Evidence: </span>
                     <span style={{ color: 'var(--text-primary)' }}>{ins.evidence}</span>
                   </div>
                   <div>
@@ -113,13 +113,13 @@ export function BusinessInsights({
                 <div className="flex flex-wrap items-center gap-1.5">
                   <StatusBadge label={`WH: ${ins.scope.warehouse_code}`} />
                   <StatusBadge label={`Cat: ${ins.scope.category}`} />
-                  {ins.scope.sku && <StatusBadge label={ins.scope.sku} tone="gold" />}
+                  {ins.scope.sku && <StatusBadge label={ins.scope.sku} tone="platinum" />}
                   {ins.scope.supplier_code && <StatusBadge label={ins.scope.supplier_code} tone="blue" />}
                 </div>
                 <button
                   onClick={() => onNavigate(ins.target_module)}
                   className="font-semibold flex items-center gap-1 cursor-pointer hover:underline"
-                  style={{ color: 'var(--accent-gold)' }}
+                  style={{ color: 'var(--accent-platinum-strong)' }}
                 >
                   Inspect Module <ArrowRight size={12} />
                 </button>

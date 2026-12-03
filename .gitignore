@@ -18,6 +18,7 @@ data/*.db
 data/*.db-journal
 data/*.db-wal
 data/*.sqlite
+data/imported/
 
 # Generated CSV exports & runtime logs (Excel MIS & Power BI report remain tracked)
 outputs/mis_reports/*

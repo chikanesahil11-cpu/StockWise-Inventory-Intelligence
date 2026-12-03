@@ -2,13 +2,14 @@
 pandas>=2.2.0
 numpy>=2.0.0
 
-# Excel MIS Reporting
+# Excel MIS Reporting & XLSX Parsing
 openpyxl>=3.1.2
 
-# FastAPI Backend Serving React BI App
+# FastAPI Backend Serving React BI App & Multipart Uploads
 fastapi>=0.115.0
 uvicorn>=0.30.0
 pydantic>=2.8.0
+python-multipart>=0.0.9
 
 # Testing & HTTP verification
 pytest>=8.0.0

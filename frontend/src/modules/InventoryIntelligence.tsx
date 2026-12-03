@@ -296,9 +296,9 @@ export function InventoryIntelligence({
                 onClick={() => setDiagTab(id)}
                 className="px-3 py-1.5 rounded text-xs font-medium cursor-pointer"
                 style={{
-                  backgroundColor: diagTab === id ? 'var(--accent-gold-soft)' : 'var(--bg-surface)',
-                  border: `1px solid ${diagTab === id ? 'var(--accent-gold)' : 'var(--border-subtle)'}`,
-                  color: diagTab === id ? 'var(--accent-gold)' : 'var(--text-secondary)',
+                  backgroundColor: diagTab === id ? 'var(--accent-soft)' : 'var(--bg-surface)',
+                  border: `1px solid ${diagTab === id ? 'var(--border-hover)' : 'var(--border-subtle)'}`,
+                  color: diagTab === id ? 'var(--accent-platinum-strong)' : 'var(--text-secondary)',
                 }}
               >
                 {label}
@@ -319,9 +319,9 @@ export function InventoryIntelligence({
                   }
                   className="px-2.5 py-1 rounded text-[11px] font-semibold cursor-pointer"
                   style={{
-                    backgroundColor: active ? 'var(--accent-gold-soft)' : 'var(--bg-surface)',
-                    border: `1px solid ${active ? 'var(--accent-gold)' : 'var(--border-subtle)'}`,
-                    color: active ? 'var(--accent-gold)' : 'var(--text-secondary)',
+                    backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-surface)',
+                    border: `1px solid ${active ? 'var(--border-hover)' : 'var(--border-subtle)'}`,
+                    color: active ? 'var(--accent-platinum-strong)' : 'var(--text-secondary)',
                   }}
                 >
                   {cls === 'ZERO_CONSUMPTION' ? 'Zero Cons.' : `Class ${cls}`}

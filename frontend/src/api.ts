@@ -1,12 +1,18 @@
 import type {
+  CommitImportResponse,
+  DatasetSource,
+  DatasetStatusResponse,
   ExecutiveOverviewResponse,
   FilterMetadata,
   GlobalFilters,
+  ImportSchemaMeta,
   InsightsResponse,
   InventoryIntelligenceResponse,
   ReplenishmentResponse,
   SkuDetailResponse,
+  StagedUploadResponse,
   SuppliersResponse,
+  ValidateImportResponse,
 } from './types';
 
 function buildQuery(params: Record<string, string | number | string[] | undefined | null>): string {
@@ -23,8 +29,8 @@ function buildQuery(params: Record<string, string | number | string[] | undefine
   return q ? `?${q}` : '';
 }
 
-async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T> {
-  const resp = await fetch(url, { signal });
+async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const resp = await fetch(url, init);
   if (!resp.ok) {
     let msg = `HTTP ${resp.status}`;
     try {
@@ -38,8 +44,71 @@ async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   return resp.json() as Promise<T>;
 }
 
-export function getFilterMetadata(signal?: AbortSignal): Promise<FilterMetadata> {
-  return fetchJson<FilterMetadata>('/api/filters', signal);
+export function getFilterMetadata(
+  dataset: DatasetSource,
+  signal?: AbortSignal,
+): Promise<FilterMetadata> {
+  return fetchJson<FilterMetadata>(`/api/filters${buildQuery({ dataset })}`, { signal });
+}
+
+export function getDatasetsStatus(signal?: AbortSignal): Promise<DatasetStatusResponse> {
+  return fetchJson<DatasetStatusResponse>('/api/datasets', { signal });
+}
+
+export function resetImportedDataset(): Promise<{ reset: boolean; status: DatasetStatusResponse }> {
+  return fetchJson<{ reset: boolean; status: DatasetStatusResponse }>('/api/datasets/reset', {
+    method: 'POST',
+  });
+}
+
+export function getImportSchema(signal?: AbortSignal): Promise<ImportSchemaMeta> {
+  return fetchJson<ImportSchemaMeta>('/api/import/schema', { signal });
+}
+
+export function stageImportFile(file: File, datasetType: string): Promise<StagedUploadResponse> {
+  const form = new FormData();
+  form.append('file', file);
+  form.append('dataset_type', datasetType);
+  return fetchJson<StagedUploadResponse>('/api/import/stage', {
+    method: 'POST',
+    body: form,
+  });
+}
+
+export function validateStagedImport(payload: {
+  stage_id: string;
+  dataset_type: string;
+  sheet_name: string | null;
+  mapping: Record<string, string>;
+}): Promise<ValidateImportResponse> {
+  return fetchJson<ValidateImportResponse>('/api/import/validate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function commitStagedImport(payload: {
+  stage_id: string;
+  validation_id: string;
+}): Promise<CommitImportResponse> {
+  return fetchJson<CommitImportResponse>('/api/import/commit', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getImportTemplateUrl(datasetType: string, fmt: 'csv' | 'xlsx'): string {
+  return `/api/import/template/${encodeURIComponent(datasetType)}?fmt=${fmt}`;
+}
+
+export function getDataDictionaryUrl(fmt: 'csv' | 'json'): string {
+  return `/api/import/data-dictionary?fmt=${fmt}`;
+}
+
+export function getImportErrorsUrl(validationId: string): string {
+  return `/api/import/errors/${encodeURIComponent(validationId)}`;
 }
 
 export function getExecutiveOverview(
@@ -47,13 +116,16 @@ export function getExecutiveOverview(
   signal?: AbortSignal,
 ): Promise<ExecutiveOverviewResponse> {
   const qs = buildQuery({
+    dataset: filters.dataset,
     start_date: filters.startDate,
     as_of_date: filters.asOfDate,
     lookback_days: filters.lookbackDays,
     warehouses: filters.warehouses,
     categories: filters.categories,
+    skus: filters.skus,
+    suppliers: filters.suppliers,
   });
-  return fetchJson<ExecutiveOverviewResponse>(`/api/executive-overview${qs}`, signal);
+  return fetchJson<ExecutiveOverviewResponse>(`/api/executive-overview${qs}`, { signal });
 }
 
 export function getInventoryIntelligence(
@@ -69,10 +141,13 @@ export function getInventoryIntelligence(
   signal?: AbortSignal,
 ): Promise<InventoryIntelligenceResponse> {
   const qs = buildQuery({
+    dataset: filters.dataset,
     as_of_date: filters.asOfDate,
     lookback_days: filters.lookbackDays,
     warehouses: filters.warehouses,
     categories: filters.categories,
+    skus: filters.skus,
+    suppliers: filters.suppliers,
     abc_classes: opts.abcClasses,
     search: opts.search,
     sort_by: opts.sortBy,
@@ -80,7 +155,7 @@ export function getInventoryIntelligence(
     page: opts.page,
     page_size: opts.pageSize,
   });
-  return fetchJson<InventoryIntelligenceResponse>(`/api/inventory-intelligence${qs}`, signal);
+  return fetchJson<InventoryIntelligenceResponse>(`/api/inventory-intelligence${qs}`, { signal });
 }
 
 export function getSkuDetail(
@@ -89,10 +164,14 @@ export function getSkuDetail(
   signal?: AbortSignal,
 ): Promise<SkuDetailResponse> {
   const qs = buildQuery({
+    dataset: filters.dataset,
     as_of_date: filters.asOfDate,
     lookback_days: filters.lookbackDays,
   });
-  return fetchJson<SkuDetailResponse>(`/api/inventory-intelligence/sku/${encodeURIComponent(sku)}${qs}`, signal);
+  return fetchJson<SkuDetailResponse>(
+    `/api/inventory-intelligence/sku/${encodeURIComponent(sku)}${qs}`,
+    { signal },
+  );
 }
 
 export function getReplenishment(
@@ -108,10 +187,13 @@ export function getReplenishment(
   signal?: AbortSignal,
 ): Promise<ReplenishmentResponse> {
   const qs = buildQuery({
+    dataset: filters.dataset,
     as_of_date: filters.asOfDate,
     lookback_days: filters.lookbackDays,
     warehouses: filters.warehouses,
     categories: filters.categories,
+    skus: filters.skus,
+    suppliers: filters.suppliers,
     actions: opts.actions,
     search: opts.search,
     sort_by: opts.sortBy,
@@ -119,7 +201,7 @@ export function getReplenishment(
     page: opts.page,
     page_size: opts.pageSize,
   });
-  return fetchJson<ReplenishmentResponse>(`/api/replenishment${qs}`, signal);
+  return fetchJson<ReplenishmentResponse>(`/api/replenishment${qs}`, { signal });
 }
 
 export function getSuppliers(
@@ -128,11 +210,13 @@ export function getSuppliers(
   signal?: AbortSignal,
 ): Promise<SuppliersResponse> {
   const qs = buildQuery({
+    dataset: filters.dataset,
     as_of_date: filters.asOfDate,
+    suppliers: filters.suppliers,
     tiers: opts.tiers,
     search: opts.search,
   });
-  return fetchJson<SuppliersResponse>(`/api/suppliers${qs}`, signal);
+  return fetchJson<SuppliersResponse>(`/api/suppliers${qs}`, { signal });
 }
 
 export function getBusinessInsights(
@@ -140,12 +224,15 @@ export function getBusinessInsights(
   signal?: AbortSignal,
 ): Promise<InsightsResponse> {
   const qs = buildQuery({
+    dataset: filters.dataset,
     as_of_date: filters.asOfDate,
     lookback_days: filters.lookbackDays,
     warehouses: filters.warehouses,
     categories: filters.categories,
+    skus: filters.skus,
+    suppliers: filters.suppliers,
   });
-  return fetchJson<InsightsResponse>(`/api/insights${qs}`, signal);
+  return fetchJson<InsightsResponse>(`/api/insights${qs}`, { signal });
 }
 
 export function getCsvExportUrl(
@@ -154,16 +241,20 @@ export function getCsvExportUrl(
 ): string {
   const qs = buildQuery({
     dataset,
+    dataset_source: filters.dataset,
     as_of_date: filters.asOfDate,
     lookback_days: filters.lookbackDays,
     warehouses: filters.warehouses,
     categories: filters.categories,
+    skus: filters.skus,
+    suppliers: filters.suppliers,
   });
   return `/api/exports/csv${qs}`;
 }
 
 export function getExcelExportUrl(filters: GlobalFilters): string {
   const qs = buildQuery({
+    dataset_source: filters.dataset,
     as_of_date: filters.asOfDate,
     lookback_days: filters.lookbackDays,
   });

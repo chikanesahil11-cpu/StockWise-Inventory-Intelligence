@@ -3,19 +3,119 @@ export type ModuleId =
   | 'inventory'
   | 'replenishment'
   | 'suppliers'
-  | 'insights';
+  | 'insights'
+  | 'import';
 
 export type ThemeMode = 'dark' | 'light';
+export type DatasetSource = 'demo' | 'imported';
 
 export interface GlobalFilters {
+  dataset: DatasetSource;
   startDate: string;
   asOfDate: string;
   lookbackDays: number;
   warehouses: string[];
   categories: string[];
+  skus: string[];
+  suppliers: string[];
+}
+
+export interface DatasetAvailability {
+  inventory: boolean;
+  sales: boolean;
+  purchase_orders: boolean;
+  stock_movements: boolean;
+  suppliers: boolean;
+  fifo_ageing?: boolean;
+}
+
+export interface ImportHistoryEntry {
+  id: string;
+  timestamp: string;
+  filename: string;
+  dataset_type: string;
+  sheet_name: string;
+  imported_rows: number;
+  rejected_rows: number;
+  file_hash: string;
+  status: string;
+}
+
+export interface DatasetStatusResponse {
+  demo: { available: boolean; label: string };
+  imported: {
+    available: boolean;
+    label: string;
+    counts: Record<string, number>;
+    availability: DatasetAvailability;
+    min_date: string | null;
+    max_date: string | null;
+  };
+  history: ImportHistoryEntry[];
+}
+
+export interface ImportSchemaMeta {
+  max_file_size_bytes: number;
+  supported_extensions: string[];
+  dataset_types: Record<
+    string,
+    {
+      label: string;
+      description: string;
+      required: string[];
+      optional: string[];
+      types: Record<string, string>;
+    }
+  >;
+}
+
+export interface StagedUploadResponse {
+  stage_id: string;
+  filename: string;
+  file_hash: string;
+  sheet_names: string[];
+  active_sheet: string;
+  total_rows: number;
+  detected_columns: string[];
+  suggested_mapping: Record<string, string>;
+  required_fields: string[];
+  optional_fields: string[];
+  preview_rows: Record<string, string>[];
+}
+
+export interface ValidateImportResponse {
+  validation_id: string;
+  stage_id: string;
+  filename: string;
+  dataset_type: string;
+  sheet_name: string;
+  total_rows: number;
+  valid_rows: number;
+  rejected_rows: number;
+  duplicates_count: number;
+  missing_values_count: number;
+  unmapped_columns: string[];
+  warnings: string[];
+  preview_valid_rows: Record<string, unknown>[];
+  errors_preview: {
+    row_number: number;
+    errors: string[];
+    raw: Record<string, string>;
+  }[];
+}
+
+export interface CommitImportResponse {
+  status: string;
+  imported_rows: number;
+  rejected_rows: number;
+  dataset_type: string;
+  filename: string;
+  validation_id: string;
+  dataset_status: DatasetStatusResponse;
 }
 
 export interface FilterMetadata {
+  dataset_source: DatasetSource;
   as_of_dates: string[];
   min_date: string | null;
   max_date: string | null;
@@ -26,6 +126,7 @@ export interface FilterMetadata {
     city: string;
   }[];
   categories: string[];
+  skus: { sku: string; product_name: string; category: string }[];
   suppliers: { supplier_code: string; supplier_name: string }[];
   dataset_scale: {
     snapshot_rows: number;
@@ -33,6 +134,7 @@ export interface FilterMetadata {
     po_rows: number;
     product_count: number;
   };
+  availability: DatasetAvailability;
   synthetic_notice: string;
 }
 
@@ -56,6 +158,8 @@ export interface BusinessInsight {
 }
 
 export interface ExecutiveOverviewResponse {
+  dataset_source?: DatasetSource;
+  availability?: DatasetAvailability;
   as_of_date: string;
   lookback_days: number;
   kpis: {
@@ -154,6 +258,8 @@ export interface InventorySkuRow {
 }
 
 export interface InventoryIntelligenceResponse {
+  dataset_source?: DatasetSource;
+  availability?: DatasetAvailability;
   as_of_date: string;
   lookback_days: number;
   ageing_limitation_note: string;
@@ -224,6 +330,8 @@ export interface InventoryIntelligenceResponse {
 }
 
 export interface ReplenishmentResponse {
+  dataset_source?: DatasetSource;
+  availability?: DatasetAvailability;
   as_of_date: string;
   lookback_days: number;
   methodology_disclosure: string;
@@ -308,6 +416,8 @@ export interface ReplenishmentResponse {
 }
 
 export interface SuppliersResponse {
+  dataset_source?: DatasetSource;
+  availability?: DatasetAvailability;
   as_of_date: string;
   insufficient_history_warning: string;
   summary: {
@@ -341,6 +451,8 @@ export interface SuppliersResponse {
 }
 
 export interface InsightsResponse {
+  dataset_source?: DatasetSource;
+  availability?: DatasetAvailability;
   as_of_date: string;
   lookback_days: number;
   methodology_label: string;

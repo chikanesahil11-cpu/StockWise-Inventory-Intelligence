@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import {
   BarChart3,
   Boxes,
+  Database,
   Download,
   FileSpreadsheet,
   FileText,
@@ -12,11 +13,13 @@ import {
   RotateCcw,
   Sun,
   Truck,
+  Upload,
   X,
 } from 'lucide-react';
 import {
   getBusinessInsights,
   getCsvExportUrl,
+  getDatasetsStatus,
   getExcelExportUrl,
   getExecutiveOverview,
   getFilterMetadata,
@@ -26,13 +29,17 @@ import {
   getSkuDetail,
   getSuppliers,
 } from './api';
-import { ErrorState, SyntheticNoticeBanner } from './components/UiPrimitives';
-import { BusinessInsights } from './modules/BusinessInsights';
+import { AmbientGlow } from './components/AmbientGlow';
+import {
+  ErrorState,
+  LoadingState,
+  SyntheticNoticeBanner,
+  UnavailableDatasetNotice,
+} from './components/UiPrimitives';
 import { ExecutiveOverview } from './modules/ExecutiveOverview';
-import { InventoryIntelligence } from './modules/InventoryIntelligence';
-import { ReplenishmentIntelligence } from './modules/ReplenishmentIntelligence';
-import { SupplierAnalytics } from './modules/SupplierAnalytics';
 import type {
+  DatasetSource,
+  DatasetStatusResponse,
   ExecutiveOverviewResponse,
   FilterMetadata,
   GlobalFilters,
@@ -45,28 +52,61 @@ import type {
   ThemeMode,
 } from './types';
 
-const NAV_ITEMS: { id: ModuleId; label: string; shortLabel: string; icon: typeof BarChart3 }[] = [
-  { id: 'executive', label: 'Executive Overview', shortLabel: 'Overview', icon: BarChart3 },
-  { id: 'inventory', label: 'Inventory Intelligence', shortLabel: 'Inventory', icon: Boxes },
-  { id: 'replenishment', label: 'Replenishment Intelligence', shortLabel: 'Replenish', icon: RefreshCw },
-  { id: 'suppliers', label: 'Supplier & Procurement', shortLabel: 'Suppliers', icon: Truck },
-  { id: 'insights', label: 'Business Insights', shortLabel: 'Insights', icon: Lightbulb },
+const InventoryIntelligence = lazy(() =>
+  import('./modules/InventoryIntelligence').then((m) => ({ default: m.InventoryIntelligence })),
+);
+const ReplenishmentIntelligence = lazy(() =>
+  import('./modules/ReplenishmentIntelligence').then((m) => ({
+    default: m.ReplenishmentIntelligence,
+  })),
+);
+const SupplierAnalytics = lazy(() =>
+  import('./modules/SupplierAnalytics').then((m) => ({ default: m.SupplierAnalytics })),
+);
+const BusinessInsights = lazy(() =>
+  import('./modules/BusinessInsights').then((m) => ({ default: m.BusinessInsights })),
+);
+const ImportDataView = lazy(() =>
+  import('./modules/ImportDataView').then((m) => ({ default: m.ImportDataView })),
+);
+
+const NAV_ITEMS: { id: ModuleId; label: string; icon: typeof BarChart3 }[] = [
+  { id: 'executive', label: 'Executive Overview', icon: BarChart3 },
+  { id: 'inventory', label: 'Inventory Intelligence', icon: Boxes },
+  { id: 'replenishment', label: 'Replenishment Intelligence', icon: RefreshCw },
+  { id: 'suppliers', label: 'Supplier & Procurement', icon: Truck },
+  { id: 'insights', label: 'Business Insights', icon: Lightbulb },
+  { id: 'import', label: 'Import Data', icon: Upload },
 ];
 
+function loadInitialTheme(): ThemeMode {
+  try {
+    const saved = localStorage.getItem('stockwise_theme');
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return 'dark';
+}
+
 export function App() {
-  const [theme, setTheme] = useState<ThemeMode>('dark');
+  const [theme, setTheme] = useState<ThemeMode>(loadInitialTheme);
   const [activeModule, setActiveModule] = useState<ModuleId>('executive');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  const [datasetStatus, setDatasetStatus] = useState<DatasetStatusResponse | null>(null);
   const [meta, setMeta] = useState<FilterMetadata | null>(null);
   const [metaError, setMetaError] = useState<string | null>(null);
 
   const [filters, setFilters] = useState<GlobalFilters>({
+    dataset: 'demo',
     startDate: '2025-01-01',
     asOfDate: '2025-12-31',
     lookbackDays: 90,
     warehouses: [],
     categories: [],
+    skus: [],
+    suppliers: [],
   });
 
   // Module-specific interactive states
@@ -104,6 +144,7 @@ export function App() {
     replenishment: false,
     suppliers: false,
     insights: false,
+    import: false,
   });
   const [errors, setErrors] = useState<Record<ModuleId, string | null>>({
     executive: null,
@@ -111,32 +152,50 @@ export function App() {
     replenishment: null,
     suppliers: null,
     insights: null,
+    import: null,
   });
   const [reloadTick, setReloadTick] = useState(0);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    try {
+      localStorage.setItem('stockwise_theme', theme);
+    } catch {
+      // ignore storage errors
+    }
   }, [theme]);
 
   useEffect(() => {
     const ctrl = new AbortController();
-    getFilterMetadata(ctrl.signal)
+    getDatasetsStatus(ctrl.signal).then(setDatasetStatus).catch(() => {});
+    return () => ctrl.abort();
+  }, []);
+
+  useEffect(() => {
+    const ctrl = new AbortController();
+    setMetaError(null);
+    getFilterMetadata(filters.dataset, ctrl.signal)
       .then((m) => {
         setMeta(m);
         setFilters((prev) => ({
           ...prev,
           startDate: m.min_date || prev.startDate,
           asOfDate: m.max_date || prev.asOfDate,
+          warehouses: [],
+          categories: [],
+          skus: [],
+          suppliers: [],
         }));
       })
       .catch((err) => {
-        if (!ctrl.signal.aborted) setMetaError(err.message || 'Failed to load metadata');
+        if (!ctrl.signal.aborted) setMetaError(err.message || 'Failed to load dataset metadata');
       });
     return () => ctrl.abort();
-  }, []);
+  }, [filters.dataset, reloadTick]);
 
   const loadActiveModule = useCallback(
     (mod: ModuleId, signal: AbortSignal) => {
+      if (mod === 'import') return;
       setLoading((p) => ({ ...p, [mod]: true }));
       setErrors((p) => ({ ...p, [mod]: null }));
 
@@ -170,11 +229,7 @@ export function App() {
           signal,
         ).then(setRepData);
       } else if (mod === 'suppliers') {
-        req = getSuppliers(
-          filters,
-          { tiers: supTiers, search: supSearch },
-          signal,
-        ).then(setSupData);
+        req = getSuppliers(filters, { tiers: supTiers, search: supSearch }, signal).then(setSupData);
       } else {
         req = getBusinessInsights(filters, signal).then(setInsData);
       }
@@ -191,7 +246,19 @@ export function App() {
           }
         });
     },
-    [filters, invAbcFilter, invSearch, invSort, invPage, repActions, repSearch, repSort, repPage, supTiers, supSearch],
+    [
+      filters,
+      invAbcFilter,
+      invSearch,
+      invSort,
+      invPage,
+      repActions,
+      repSearch,
+      repSort,
+      repPage,
+      supTiers,
+      supSearch,
+    ],
   );
 
   useEffect(() => {
@@ -213,6 +280,24 @@ export function App() {
       });
     return () => ctrl.abort();
   }, [selectedSku, filters]);
+
+  const switchDataset = (next: DatasetSource) => {
+    if (next === 'imported' && !datasetStatus?.imported.available) {
+      setActiveModule('import');
+      return;
+    }
+    setSelectedSku(null);
+    setInvPage(1);
+    setRepPage(1);
+    setFilters((p) => ({
+      ...p,
+      dataset: next,
+      warehouses: [],
+      categories: [],
+      skus: [],
+      suppliers: [],
+    }));
+  };
 
   const toggleWarehouse = (wh: string) => {
     setInvPage(1);
@@ -246,18 +331,23 @@ export function App() {
     setSupTiers([]);
     setSupSearch('');
     setSelectedSku(null);
-    setFilters({
+    setFilters((prev) => ({
+      ...prev,
       startDate: meta?.min_date || '2025-01-01',
       asOfDate: meta?.max_date || '2025-12-31',
       lookbackDays: 90,
       warehouses: [],
       categories: [],
-    });
+      skus: [],
+      suppliers: [],
+    }));
   };
 
   const hasCustomFilters =
     filters.warehouses.length > 0 ||
     filters.categories.length > 0 ||
+    filters.skus.length > 0 ||
+    filters.suppliers.length > 0 ||
     filters.lookbackDays !== 90 ||
     (meta?.max_date ? filters.asOfDate !== meta.max_date : false) ||
     (meta?.min_date ? filters.startDate !== meta.min_date : false);
@@ -269,457 +359,769 @@ export function App() {
         ? 'suppliers'
         : 'inventory';
 
+  const activeNavMeta = NAV_ITEMS.find((n) => n.id === activeModule) ?? NAV_ITEMS[0];
+  const analyticsNav = NAV_ITEMS.filter((n) => n.id !== 'import');
+  const dataNav = NAV_ITEMS.filter((n) => n.id === 'import');
+
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row">
-      {/* Sidebar Navigation (Desktop) */}
-      <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 transform transition-transform duration-200 lg:static lg:translate-x-0 flex flex-col justify-between border-r ${
-          mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
-        style={{
-          backgroundColor: 'var(--bg-surface)',
-          borderColor: 'var(--border-subtle)',
-        }}
-      >
-        <div className="p-4 space-y-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <div
-                className="text-[10px] font-bold uppercase tracking-[0.18em]"
-                style={{ color: 'var(--accent-gold)' }}
-              >
-                Decision Intelligence
-              </div>
-              <div className="text-lg font-bold tracking-tight mt-0.5">StockWise</div>
-              <div className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
-                Inventory &amp; Supply Chain BI
-              </div>
-            </div>
-            <button
-              onClick={() => setMobileMenuOpen(false)}
-              className="lg:hidden p-1.5 rounded cursor-pointer"
-              style={{ color: 'var(--text-secondary)' }}
-              aria-label="Close navigation menu"
-            >
-              <X size={18} />
-            </button>
-          </div>
-
-          <nav className="space-y-1">
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const active = activeModule === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => {
-                    setActiveModule(item.id);
-                    setMobileMenuOpen(false);
-                  }}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium transition-colors cursor-pointer text-left"
-                  style={{
-                    backgroundColor: active ? 'var(--accent-gold-soft)' : 'transparent',
-                    color: active ? 'var(--accent-gold)' : 'var(--text-secondary)',
-                    borderLeft: active ? '2px solid var(--accent-gold)' : '2px solid transparent',
-                  }}
-                >
-                  <Icon size={16} />
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* Reporting Deliverables Export Panel */}
-          <div className="pt-4 border-t space-y-2" style={{ borderColor: 'var(--border-subtle)' }}>
-            <div
-              className="text-[10px] font-semibold uppercase tracking-wider px-1"
-              style={{ color: 'var(--text-secondary)' }}
-            >
-              Export Reports
-            </div>
-            <a
-              href={getCsvExportUrl(csvDataset, filters)}
-              download
-              className="w-full flex items-center gap-2 px-3 py-2 rounded text-xs font-medium transition-colors"
-              style={{
-                backgroundColor: 'var(--bg-elevated)',
-                border: '1px solid var(--border-subtle)',
-                color: 'var(--text-primary)',
-                textDecoration: 'none',
-              }}
-            >
-              <Download size={14} style={{ color: 'var(--accent-gold)' }} />
-              Download Scoped CSV
-            </a>
-            <a
-              href={getExcelExportUrl(filters)}
-              download
-              className="w-full flex items-center gap-2 px-3 py-2 rounded text-xs font-medium transition-colors"
-              style={{
-                backgroundColor: 'var(--bg-elevated)',
-                border: '1px solid var(--border-subtle)',
-                color: 'var(--text-primary)',
-                textDecoration: 'none',
-              }}
-            >
-              <FileSpreadsheet size={14} style={{ color: 'var(--status-success)' }} />
-              Excel MIS Workbook (.xlsx)
-            </a>
-            <a
-              href={getPdfExportUrl()}
-              download
-              className="w-full flex items-center gap-2 px-3 py-2 rounded text-xs font-medium transition-colors"
-              style={{
-                backgroundColor: 'var(--bg-elevated)',
-                border: '1px solid var(--border-subtle)',
-                color: 'var(--text-primary)',
-                textDecoration: 'none',
-              }}
-            >
-              <FileText size={14} style={{ color: 'var(--accent-blue)' }} />
-              Executive Summary (PDF)
-            </a>
-          </div>
-        </div>
-
-        <div
-          className="p-4 border-t text-[11px] space-y-1"
-          style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
-        >
-          <div>Dataset: 365 days · Seed 42</div>
-          {meta && (
-            <div className="tabular-nums">
-              {meta.dataset_scale.snapshot_rows?.toLocaleString()} snapshots ·{' '}
-              {meta.dataset_scale.sales_rows?.toLocaleString()} sales
-            </div>
-          )}
-        </div>
-      </aside>
-
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Bar */}
-        <header
-          className="sticky top-0 z-30 border-b px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3"
+    <>
+      <AmbientGlow />
+      <div className="sw-shell min-h-screen flex flex-col lg:flex-row">
+        {/* Sidebar Navigation */}
+        <aside
+          className={`fixed inset-y-0 left-0 z-40 w-[248px] shrink-0 transform transition-transform duration-200 lg:static lg:translate-x-0 flex flex-col justify-between border-r ${
+            mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+          }`}
           style={{
-            backgroundColor: 'var(--bg-surface)',
+            backgroundColor: 'var(--bg-sidebar)',
             borderColor: 'var(--border-subtle)',
           }}
         >
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 rounded cursor-pointer"
-              style={{
-                backgroundColor: 'var(--bg-elevated)',
-                border: '1px solid var(--border-subtle)',
-                color: 'var(--text-primary)',
-              }}
-              aria-label="Open menu"
-            >
-              <Menu size={16} />
-            </button>
-            <div>
-              <h1 className="text-sm sm:text-base font-semibold tracking-tight">
-                StockWise — Inventory &amp; Supply Chain Intelligence
-              </h1>
-              <p className="text-[11px] hidden sm:block" style={{ color: 'var(--text-secondary)' }}>
-                Transform inventory data into actionable business decisions.
-              </p>
+          <div className="p-4 space-y-6">
+            {/* Bespoke Brand Identity */}
+            <div className="flex items-center justify-between px-1">
+              <div className="flex items-center gap-2.5">
+                <div
+                  className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
+                  style={{
+                    backgroundColor: 'var(--bg-elevated)',
+                    border: '1px solid var(--border-hover)',
+                    boxShadow: 'var(--inner-highlight)',
+                  }}
+                >
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <rect x="3" y="12" width="4" height="9" rx="1.2" fill="currentColor" opacity="0.45" />
+                    <rect x="10" y="7" width="4" height="14" rx="1.2" fill="currentColor" opacity="0.72" />
+                    <rect x="17" y="3" width="4" height="18" rx="1.2" fill="currentColor" />
+                  </svg>
+                </div>
+                <div>
+                  <div className="sw-display text-[15px] font-bold tracking-[-0.02em] leading-none">
+                    StockWise
+                  </div>
+                  <div
+                    className="text-[11px] font-medium mt-1 leading-none"
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
+                    Inventory Intelligence
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                className="lg:hidden p-1.5 rounded-lg cursor-pointer"
+                style={{ color: 'var(--text-secondary)' }}
+                aria-label="Close navigation menu"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Analytics Modules */}
+            <div className="space-y-4">
+              <div>
+                <div
+                  className="text-[10px] font-semibold uppercase tracking-[0.08em] px-2.5 mb-1.5"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  Analytics
+                </div>
+                <nav className="space-y-0.5" aria-label="Primary modules">
+                  {analyticsNav.map((item) => {
+                    const Icon = item.icon;
+                    const active = activeModule === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveModule(item.id);
+                          setMobileMenuOpen(false);
+                        }}
+                        className="sw-nav-item w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-[12.5px] font-medium cursor-pointer text-left"
+                        style={{
+                          backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
+                          color: active ? 'var(--accent-platinum-strong)' : 'var(--text-secondary)',
+                        }}
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <Icon size={15} strokeWidth={active ? 2.1 : 1.75} />
+                          <span>{item.label}</span>
+                        </span>
+                        {active && (
+                          <span
+                            className="w-1.5 h-1.5 rounded-full"
+                            style={{ backgroundColor: 'var(--accent-platinum-strong)' }}
+                            aria-hidden="true"
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </nav>
+              </div>
+
+              <div>
+                <div
+                  className="text-[10px] font-semibold uppercase tracking-[0.08em] px-2.5 mb-1.5"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  Workspace Data
+                </div>
+                <nav className="space-y-0.5" aria-label="Data ingestion">
+                  {dataNav.map((item) => {
+                    const Icon = item.icon;
+                    const active = activeModule === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveModule(item.id);
+                          setMobileMenuOpen(false);
+                        }}
+                        className="sw-nav-item w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-[12.5px] font-medium cursor-pointer text-left"
+                        style={{
+                          backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
+                          color: active ? 'var(--accent-platinum-strong)' : 'var(--text-secondary)',
+                        }}
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <Icon size={15} strokeWidth={active ? 2.1 : 1.75} />
+                          <span>{item.label}</span>
+                        </span>
+                        {active && (
+                          <span
+                            className="w-1.5 h-1.5 rounded-full"
+                            style={{ backgroundColor: 'var(--accent-platinum-strong)' }}
+                            aria-hidden="true"
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </nav>
+              </div>
+            </div>
+
+            {/* Export Reports */}
+            <div className="pt-4 border-t space-y-1.5" style={{ borderColor: 'var(--border-subtle)' }}>
+              <div
+                className="text-[10px] font-semibold uppercase tracking-[0.08em] px-2.5 mb-1"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                Exports ({filters.dataset === 'imported' ? 'Imported' : 'Demo'})
+              </div>
+              <a
+                href={getCsvExportUrl(csvDataset, filters)}
+                download
+                className="sw-btn w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium"
+                style={{
+                  backgroundColor: 'var(--bg-elevated)',
+                  border: '1px solid var(--border-subtle)',
+                  color: 'var(--text-primary)',
+                  textDecoration: 'none',
+                }}
+              >
+                <Download size={14} style={{ color: 'var(--accent-platinum)' }} />
+                Download Scoped CSV
+              </a>
+              <a
+                href={getExcelExportUrl(filters)}
+                download
+                className="sw-btn w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium"
+                style={{
+                  backgroundColor: 'var(--bg-elevated)',
+                  border: '1px solid var(--border-subtle)',
+                  color: 'var(--text-primary)',
+                  textDecoration: 'none',
+                }}
+              >
+                <FileSpreadsheet size={14} style={{ color: 'var(--status-success)' }} />
+                Excel MIS Workbook
+              </a>
+              <a
+                href={getPdfExportUrl()}
+                download
+                className="sw-btn w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium"
+                style={{
+                  backgroundColor: 'var(--bg-elevated)',
+                  border: '1px solid var(--border-subtle)',
+                  color: 'var(--text-primary)',
+                  textDecoration: 'none',
+                }}
+              >
+                <FileText size={14} style={{ color: 'var(--status-info)' }} />
+                Executive Summary (PDF)
+              </a>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            {hasCustomFilters && (
+          <div
+            className="p-4 border-t text-[11px] space-y-1"
+            style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+          >
+            <div className="flex items-center gap-2">
+              <span
+                className="w-2 h-2 rounded-full shrink-0"
+                style={{
+                  backgroundColor:
+                    filters.dataset === 'imported' ? 'var(--status-info)' : 'var(--status-success)',
+                }}
+              />
+              <strong style={{ color: 'var(--text-primary)' }}>
+                {filters.dataset === 'imported' ? 'User Imported Dataset' : 'Synthetic Demo (Seed 42)'}
+              </strong>
+            </div>
+            {meta && (
+              <div className="tabular-nums pl-4" style={{ color: 'var(--text-muted)' }}>
+                {meta.dataset_scale.snapshot_rows?.toLocaleString()} snapshots ·{' '}
+                {meta.dataset_scale.sales_rows?.toLocaleString()} sales
+              </div>
+            )}
+          </div>
+        </aside>
+
+        {/* Main Content */}
+        <div className="flex-1 flex flex-col min-w-0">
+          {/* Top Frosted Header */}
+          <header
+            className="sw-glass-header sticky top-0 z-30 border-b px-4 sm:px-6 h-14 flex items-center justify-between gap-3"
+            style={{ borderColor: 'var(--border-subtle)' }}
+          >
+            <div className="flex items-center gap-3 min-w-0">
               <button
-                onClick={resetAllFilters}
-                className="px-2.5 py-1.5 rounded text-xs font-medium flex items-center gap-1 cursor-pointer"
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                className="lg:hidden sw-btn p-2 rounded-lg cursor-pointer"
                 style={{
                   backgroundColor: 'var(--bg-elevated)',
                   border: '1px solid var(--border-subtle)',
                   color: 'var(--text-primary)',
                 }}
+                aria-label="Open menu"
               >
-                <RotateCcw size={13} /> Reset Filters
+                <Menu size={16} />
               </button>
-            )}
-            <button
-              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-              className="px-3 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 cursor-pointer"
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h1 className="sw-display text-[15px] font-semibold tracking-[-0.015em] truncate">
+                    {activeNavMeta.label}
+                  </h1>
+                  <span
+                    className="hidden md:inline-block text-[11px] px-2 py-0.5 rounded-full font-medium tabular-nums"
+                    style={{
+                      backgroundColor: 'var(--bg-elevated)',
+                      color: 'var(--text-secondary)',
+                      border: '1px solid var(--border-subtle)',
+                    }}
+                  >
+                    As of {filters.asOfDate} · {filters.lookbackDays}d window
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              {/* Dataset Switcher: Demo vs Imported */}
+              <div
+                className="inline-flex rounded-lg p-0.5 text-xs"
+                style={{
+                  backgroundColor: 'var(--bg-elevated)',
+                  border: '1px solid var(--border-subtle)',
+                }}
+                role="group"
+                aria-label="Dataset source switcher"
+              >
+                <button
+                  type="button"
+                  onClick={() => switchDataset('demo')}
+                  className="px-2.5 py-1 rounded-md text-[11.5px] font-medium cursor-pointer transition-colors"
+                  style={{
+                    backgroundColor: filters.dataset === 'demo' ? 'var(--accent-soft)' : 'transparent',
+                    color:
+                      filters.dataset === 'demo'
+                        ? 'var(--accent-platinum-strong)'
+                        : 'var(--text-secondary)',
+                  }}
+                >
+                  Demo Dataset
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchDataset('imported')}
+                  className="px-2.5 py-1 rounded-md text-[11.5px] font-medium flex items-center gap-1 cursor-pointer transition-colors"
+                  style={{
+                    backgroundColor:
+                      filters.dataset === 'imported' ? 'var(--accent-soft)' : 'transparent',
+                    color:
+                      filters.dataset === 'imported'
+                        ? 'var(--status-info)'
+                        : 'var(--text-secondary)',
+                  }}
+                >
+                  <Database size={12} />
+                  <span className="hidden sm:inline">
+                    {datasetStatus?.imported.available ? 'Imported Data' : 'Imported (Empty)'}
+                  </span>
+                  <span className="sm:hidden">Imported</span>
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setActiveModule('import')}
+                className="sw-btn px-3 py-1.5 rounded-lg text-[11.5px] font-semibold flex items-center gap-1.5 cursor-pointer"
+                style={{
+                  backgroundColor:
+                    activeModule === 'import' ? 'var(--accent-soft)' : 'var(--bg-elevated)',
+                  border: '1px solid var(--border-hover)',
+                  color: 'var(--accent-platinum-strong)',
+                }}
+              >
+                <Upload size={13} /> <span className="hidden sm:inline">Import Data</span>
+              </button>
+
+              {hasCustomFilters && (
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="sw-btn px-2.5 py-1.5 rounded-lg text-[11.5px] font-medium flex items-center gap-1 cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--bg-elevated)',
+                    border: '1px solid var(--border-subtle)',
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  <RotateCcw size={13} /> Reset
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+                className="sw-btn px-2.5 py-1.5 rounded-lg text-[11.5px] font-medium flex items-center gap-1.5 cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--bg-elevated)',
+                  border: '1px solid var(--border-subtle)',
+                  color: 'var(--text-primary)',
+                }}
+                aria-label="Toggle dark and light theme"
+              >
+                {theme === 'dark' ? (
+                  <>
+                    <Sun size={13} style={{ color: 'var(--accent-platinum)' }} />
+                    <span className="hidden md:inline">Light Theme</span>
+                  </>
+                ) : (
+                  <>
+                    <Moon size={13} style={{ color: 'var(--accent-platinum)' }} />
+                    <span className="hidden md:inline">Dark Theme</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </header>
+
+          {/* Global Interactive Filter Bar */}
+          {activeModule !== 'import' && (
+            <section
+              className="px-4 sm:px-6 py-2.5 border-b space-y-2.5"
               style={{
-                backgroundColor: 'var(--bg-elevated)',
-                border: '1px solid var(--border-subtle)',
-                color: 'var(--text-primary)',
+                backgroundColor: 'var(--bg-main)',
+                borderColor: 'var(--border-subtle)',
               }}
-              aria-label="Toggle dark and light theme"
             >
-              {theme === 'dark' ? (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[11.5px]">
+                <label className="flex items-center gap-1.5">
+                  <span style={{ color: 'var(--text-muted)' }}>Trend From</span>
+                  <input
+                    type="date"
+                    min={meta?.min_date || '2025-01-01'}
+                    max={filters.asOfDate}
+                    value={filters.startDate}
+                    onChange={(e) =>
+                      setFilters((p) => ({ ...p, startDate: e.target.value || p.startDate }))
+                    }
+                    className="h-7 px-2 rounded-md text-[11.5px] tabular-nums"
+                    style={{
+                      backgroundColor: 'var(--bg-surface)',
+                      border: '1px solid var(--border-subtle)',
+                      color: 'var(--text-primary)',
+                    }}
+                  />
+                </label>
+
+                <label className="flex items-center gap-1.5">
+                  <span style={{ color: 'var(--text-muted)' }}>As-Of</span>
+                  <select
+                    value={filters.asOfDate}
+                    onChange={(e) => {
+                      setInvPage(1);
+                      setRepPage(1);
+                      setFilters((p) => ({ ...p, asOfDate: e.target.value }));
+                    }}
+                    className="h-7 px-2 rounded-md text-[11.5px] tabular-nums"
+                    style={{
+                      backgroundColor: 'var(--bg-surface)',
+                      border: '1px solid var(--border-subtle)',
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    {(meta?.as_of_dates?.length ? meta.as_of_dates : [filters.asOfDate]).map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="flex items-center gap-1.5">
+                  <span style={{ color: 'var(--text-muted)' }}>Lookback</span>
+                  <select
+                    value={filters.lookbackDays}
+                    onChange={(e) => {
+                      setInvPage(1);
+                      setRepPage(1);
+                      setFilters((p) => ({ ...p, lookbackDays: Number(e.target.value) }));
+                    }}
+                    className="h-7 px-2 rounded-md text-[11.5px]"
+                    style={{
+                      backgroundColor: 'var(--bg-surface)',
+                      border: '1px solid var(--border-subtle)',
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    {[30, 60, 90, 120, 180].map((d) => (
+                      <option key={d} value={d}>
+                        {d} Days
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="flex items-center gap-1.5">
+                  <span style={{ color: 'var(--text-muted)' }}>SKU</span>
+                  <select
+                    value={filters.skus[0] || ''}
+                    onChange={(e) => {
+                      setInvPage(1);
+                      setRepPage(1);
+                      const v = e.target.value;
+                      setFilters((p) => ({ ...p, skus: v ? [v] : [] }));
+                    }}
+                    className="h-7 px-2 rounded-md text-[11.5px] max-w-[136px]"
+                    style={{
+                      backgroundColor: 'var(--bg-surface)',
+                      border: '1px solid var(--border-subtle)',
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    <option value="">All SKUs ({meta?.skus?.length || 0})</option>
+                    {(meta?.skus || []).map((s) => (
+                      <option key={s.sku} value={s.sku}>
+                        {s.sku}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="flex items-center gap-1.5">
+                  <span style={{ color: 'var(--text-muted)' }}>Supplier</span>
+                  <select
+                    value={filters.suppliers[0] || ''}
+                    onChange={(e) => {
+                      setInvPage(1);
+                      setRepPage(1);
+                      const v = e.target.value;
+                      setFilters((p) => ({ ...p, suppliers: v ? [v] : [] }));
+                    }}
+                    className="h-7 px-2 rounded-md text-[11.5px] max-w-[155px]"
+                    style={{
+                      backgroundColor: 'var(--bg-surface)',
+                      border: '1px solid var(--border-subtle)',
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    <option value="">All Suppliers ({meta?.suppliers?.length || 0})</option>
+                    {(meta?.suppliers || []).map((s) => (
+                      <option key={s.supplier_code} value={s.supplier_code}>
+                        {s.supplier_code} · {s.supplier_name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <div className="flex flex-wrap items-center gap-1">
+                  <span className="mr-0.5" style={{ color: 'var(--text-muted)' }}>
+                    Warehouses
+                  </span>
+                  {(meta?.warehouses || []).map((w) => {
+                    const active = filters.warehouses.includes(w.warehouse_code);
+                    return (
+                      <button
+                        key={w.warehouse_code}
+                        type="button"
+                        onClick={() => toggleWarehouse(w.warehouse_code)}
+                        className="h-6 px-2 rounded-md text-[11px] font-medium cursor-pointer transition-colors"
+                        style={{
+                          backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-surface)',
+                          border: `1px solid ${active ? 'var(--border-hover)' : 'var(--border-subtle)'}`,
+                          color: active ? 'var(--accent-platinum-strong)' : 'var(--text-secondary)',
+                        }}
+                      >
+                        {w.warehouse_code}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1">
+                  <span className="mr-0.5" style={{ color: 'var(--text-muted)' }}>
+                    Categories
+                  </span>
+                  {(meta?.categories || []).map((cat) => {
+                    const active = filters.categories.includes(cat);
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => toggleCategory(cat)}
+                        className="h-6 px-2 rounded-md text-[11px] font-medium cursor-pointer transition-colors"
+                        style={{
+                          backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-surface)',
+                          border: `1px solid ${active ? 'var(--border-hover)' : 'var(--border-subtle)'}`,
+                          color: active ? 'var(--accent-platinum-strong)' : 'var(--text-secondary)',
+                        }}
+                      >
+                        {cat}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <SyntheticNoticeBanner
+                notice={
+                  meta?.synthetic_notice ||
+                  '100% deterministic synthetic retail data (seed=42, 365 days: 2025-01-01 to 2025-12-31).'
+                }
+                asOfDate={filters.asOfDate}
+                datasetMode={filters.dataset}
+              />
+            </section>
+          )}
+
+          {/* Active Module Content */}
+          <main className="flex-1 p-4 sm:p-6 max-w-[1520px] w-full mx-auto">
+            {metaError && <ErrorState message={metaError} onRetry={() => setReloadTick((t) => t + 1)} />}
+
+            <Suspense fallback={<LoadingState label="Loading module..." />}>
+              {activeModule === 'executive' && (
                 <>
-                  <Sun size={14} style={{ color: 'var(--accent-gold)' }} /> Light Mode
-                </>
-              ) : (
-                <>
-                  <Moon size={14} style={{ color: 'var(--accent-gold)' }} /> Obsidian Mode
+                  {filters.dataset === 'imported' && meta && !meta.availability.inventory && (
+                    <div className="mb-4">
+                      <UnavailableDatasetNotice
+                        title="Inventory Snapshots"
+                        reason="Your imported dataset does not include inventory snapshot records yet. Import an Inventory / Stock file to unlock valuation and replenishment KPIs."
+                        onOpenImport={() => setActiveModule('import')}
+                      />
+                    </div>
+                  )}
+                  <ExecutiveOverview
+                    data={execData}
+                    loading={loading.executive}
+                    error={errors.executive}
+                    theme={theme}
+                    onRetry={() => setReloadTick((t) => t + 1)}
+                    onDrillWarehouse={(wh) => {
+                      setFilters((p) => ({ ...p, warehouses: [wh], categories: [] }));
+                      setInvPage(1);
+                      setActiveModule('inventory');
+                    }}
+                    onNavigate={setActiveModule}
+                  />
                 </>
               )}
-            </button>
-          </div>
-        </header>
 
-        {/* Global Interactive Filter Bar */}
-        <section
-          className="px-4 sm:px-6 py-3 border-b space-y-2.5"
-          style={{
-            backgroundColor: 'var(--bg-main)',
-            borderColor: 'var(--border-subtle)',
-          }}
-        >
-          <div className="flex flex-wrap items-center gap-3 text-xs">
-            <label className="flex items-center gap-1.5">
-              <span style={{ color: 'var(--text-secondary)' }}>Trend From:</span>
-              <input
-                type="date"
-                min={meta?.min_date || '2025-01-01'}
-                max={filters.asOfDate}
-                value={filters.startDate}
-                onChange={(e) =>
-                  setFilters((p) => ({ ...p, startDate: e.target.value || p.startDate }))
-                }
-                className="px-2 py-1 rounded text-xs"
-                style={{
-                  backgroundColor: 'var(--bg-surface)',
-                  border: '1px solid var(--border-subtle)',
-                  color: 'var(--text-primary)',
-                }}
-              />
-            </label>
-
-            <label className="flex items-center gap-1.5">
-              <span style={{ color: 'var(--text-secondary)' }}>As-Of Date:</span>
-              <select
-                value={filters.asOfDate}
-                onChange={(e) => {
-                  setInvPage(1);
-                  setRepPage(1);
-                  setFilters((p) => ({ ...p, asOfDate: e.target.value }));
-                }}
-                className="px-2 py-1 rounded text-xs"
-                style={{
-                  backgroundColor: 'var(--bg-surface)',
-                  border: '1px solid var(--border-subtle)',
-                  color: 'var(--text-primary)',
-                }}
-              >
-                {(meta?.as_of_dates || ['2025-12-31']).map((d) => (
-                  <option key={d} value={d}>
-                    {d}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="flex items-center gap-1.5">
-              <span style={{ color: 'var(--text-secondary)' }}>Lookback:</span>
-              <select
-                value={filters.lookbackDays}
-                onChange={(e) => {
-                  setInvPage(1);
-                  setRepPage(1);
-                  setFilters((p) => ({ ...p, lookbackDays: Number(e.target.value) }));
-                }}
-                className="px-2 py-1 rounded text-xs"
-                style={{
-                  backgroundColor: 'var(--bg-surface)',
-                  border: '1px solid var(--border-subtle)',
-                  color: 'var(--text-primary)',
-                }}
-              >
-                {[30, 60, 90, 120, 180].map((d) => (
-                  <option key={d} value={d}>
-                    {d} Days
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span style={{ color: 'var(--text-secondary)' }}>Warehouses:</span>
-              {(meta?.warehouses || []).map((w) => {
-                const active = filters.warehouses.includes(w.warehouse_code);
-                return (
-                  <button
-                    key={w.warehouse_code}
-                    onClick={() => toggleWarehouse(w.warehouse_code)}
-                    className="px-2 py-0.5 rounded text-[11px] font-medium cursor-pointer"
-                    style={{
-                      backgroundColor: active ? 'var(--accent-gold-soft)' : 'var(--bg-surface)',
-                      border: `1px solid ${active ? 'var(--accent-gold)' : 'var(--border-subtle)'}`,
-                      color: active ? 'var(--accent-gold)' : 'var(--text-secondary)',
+              {activeModule === 'inventory' && (
+                <>
+                  {filters.dataset === 'imported' && invData?.availability && !invData.availability.fifo_ageing && (
+                    <div className="mb-4">
+                      <UnavailableDatasetNotice
+                        title="FIFO Ledger Batch Ageing"
+                        reason="Stock Movements ledger rows are absent in the active imported dataset. Approximate last-receipt ageing is shown instead of FIFO layers."
+                        onOpenImport={() => setActiveModule('import')}
+                      />
+                    </div>
+                  )}
+                  <InventoryIntelligence
+                    data={invData}
+                    loading={loading.inventory}
+                    error={errors.inventory}
+                    theme={theme}
+                    onRetry={() => setReloadTick((t) => t + 1)}
+                    selectedWarehouses={filters.warehouses}
+                    selectedCategories={filters.categories}
+                    abcFilter={invAbcFilter}
+                    onAbcFilterChange={(cls) => {
+                      setInvAbcFilter(cls);
+                      setInvPage(1);
                     }}
-                  >
-                    {w.warehouse_code}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span style={{ color: 'var(--text-secondary)' }}>Categories:</span>
-              {(meta?.categories || []).map((cat) => {
-                const active = filters.categories.includes(cat);
-                return (
-                  <button
-                    key={cat}
-                    onClick={() => toggleCategory(cat)}
-                    className="px-2 py-0.5 rounded text-[11px] font-medium cursor-pointer"
-                    style={{
-                      backgroundColor: active ? 'var(--accent-gold-soft)' : 'var(--bg-surface)',
-                      border: `1px solid ${active ? 'var(--accent-gold)' : 'var(--border-subtle)'}`,
-                      color: active ? 'var(--accent-gold)' : 'var(--text-secondary)',
+                    search={invSearch}
+                    onSearchChange={(q) => {
+                      setInvSearch(q);
+                      setInvPage(1);
                     }}
-                  >
-                    {cat}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+                    sortBy={invSort.by}
+                    sortDir={invSort.dir}
+                    onSortChange={(col) =>
+                      setInvSort((prev) => ({
+                        by: col,
+                        dir: prev.by === col && prev.dir === 'desc' ? 'asc' : 'desc',
+                      }))
+                    }
+                    onPageChange={setInvPage}
+                    onDrillWarehouse={(wh) => {
+                      setFilters((p) => ({ ...p, warehouses: [wh] }));
+                      setInvPage(1);
+                    }}
+                    onDrillCategory={(cat) => {
+                      setFilters((p) => ({ ...p, categories: [cat] }));
+                      setInvPage(1);
+                    }}
+                    onResetDrill={(lvl) => {
+                      setInvPage(1);
+                      setSelectedSku(null);
+                      if (lvl === 'company') {
+                        setFilters((p) => ({ ...p, warehouses: [], categories: [] }));
+                      } else {
+                        setFilters((p) => ({ ...p, categories: [] }));
+                      }
+                    }}
+                    skuDetail={skuDetail}
+                    onSelectSku={setSelectedSku}
+                    onCloseSku={() => setSelectedSku(null)}
+                  />
+                </>
+              )}
 
-          <SyntheticNoticeBanner
-            notice={
-              meta?.synthetic_notice ||
-              '100% deterministic synthetic retail data (seed=42, 365 days: 2025-01-01 to 2025-12-31).'
-            }
-            asOfDate={filters.asOfDate}
-          />
-        </section>
+              {activeModule === 'replenishment' && (
+                <>
+                  {filters.dataset === 'imported' && repData?.availability && !repData.availability.sales && (
+                    <div className="mb-4">
+                      <UnavailableDatasetNotice
+                        title="Demand Variability & Statistical Safety Stock"
+                        reason="Imported dataset contains no Sales / Demand history yet. Reorder demand averages and statistical Z=1.65 safety stocks require sales transactions."
+                        onOpenImport={() => setActiveModule('import')}
+                      />
+                    </div>
+                  )}
+                  <ReplenishmentIntelligence
+                    data={repData}
+                    loading={loading.replenishment}
+                    error={errors.replenishment}
+                    theme={theme}
+                    onRetry={() => setReloadTick((t) => t + 1)}
+                    actionFilter={repActions}
+                    onActionFilterChange={(acts) => {
+                      setRepActions(acts);
+                      setRepPage(1);
+                    }}
+                    search={repSearch}
+                    onSearchChange={(q) => {
+                      setRepSearch(q);
+                      setRepPage(1);
+                    }}
+                    sortBy={repSort.by}
+                    onSortChange={(col) =>
+                      setRepSort((prev) => ({
+                        by: col,
+                        dir: prev.by === col && prev.dir === 'desc' ? 'asc' : 'desc',
+                      }))
+                    }
+                    onPageChange={setRepPage}
+                  />
+                </>
+              )}
 
-        {/* Active Module Content */}
-        <main className="flex-1 p-4 sm:p-6 max-w-[1520px] w-full mx-auto">
-          {metaError && <ErrorState message={metaError} onRetry={() => window.location.reload()} />}
+              {activeModule === 'suppliers' && (
+                <>
+                  {filters.dataset === 'imported' && supData?.availability && !supData.availability.suppliers && (
+                    <div className="mb-4">
+                      <UnavailableDatasetNotice
+                        title="Supplier Scorecard"
+                        reason="No suppliers exist in the imported dataset yet. Upload a Suppliers master file to evaluate vendor reliability."
+                        onOpenImport={() => setActiveModule('import')}
+                      />
+                    </div>
+                  )}
+                  <SupplierAnalytics
+                    data={supData}
+                    loading={loading.suppliers}
+                    error={errors.suppliers}
+                    theme={theme}
+                    onRetry={() => setReloadTick((t) => t + 1)}
+                    tierFilter={supTiers}
+                    onTierFilterChange={setSupTiers}
+                    search={supSearch}
+                    onSearchChange={setSupSearch}
+                  />
+                </>
+              )}
 
-          {activeModule === 'executive' && (
-            <ExecutiveOverview
-              data={execData}
-              loading={loading.executive}
-              error={errors.executive}
-              theme={theme}
-              onRetry={() => setReloadTick((t) => t + 1)}
-              onDrillWarehouse={(wh) => {
-                setFilters((p) => ({ ...p, warehouses: [wh], categories: [] }));
-                setInvPage(1);
-                setActiveModule('inventory');
-              }}
-              onNavigate={setActiveModule}
-            />
-          )}
+              {activeModule === 'insights' && (
+                <BusinessInsights
+                  data={insData}
+                  loading={loading.insights}
+                  error={errors.insights}
+                  onRetry={() => setReloadTick((t) => t + 1)}
+                  onNavigate={setActiveModule}
+                />
+              )}
 
-          {activeModule === 'inventory' && (
-            <InventoryIntelligence
-              data={invData}
-              loading={loading.inventory}
-              error={errors.inventory}
-              theme={theme}
-              onRetry={() => setReloadTick((t) => t + 1)}
-              selectedWarehouses={filters.warehouses}
-              selectedCategories={filters.categories}
-              abcFilter={invAbcFilter}
-              onAbcFilterChange={(cls) => {
-                setInvAbcFilter(cls);
-                setInvPage(1);
-              }}
-              search={invSearch}
-              onSearchChange={(q) => {
-                setInvSearch(q);
-                setInvPage(1);
-              }}
-              sortBy={invSort.by}
-              sortDir={invSort.dir}
-              onSortChange={(col) =>
-                setInvSort((prev) => ({
-                  by: col,
-                  dir: prev.by === col && prev.dir === 'desc' ? 'asc' : 'desc',
-                }))
-              }
-              onPageChange={setInvPage}
-              onDrillWarehouse={(wh) => {
-                setFilters((p) => ({ ...p, warehouses: [wh] }));
-                setInvPage(1);
-              }}
-              onDrillCategory={(cat) => {
-                setFilters((p) => ({ ...p, categories: [cat] }));
-                setInvPage(1);
-              }}
-              onResetDrill={(lvl) => {
-                setInvPage(1);
-                setSelectedSku(null);
-                if (lvl === 'company') {
-                  setFilters((p) => ({ ...p, warehouses: [], categories: [] }));
-                } else {
-                  setFilters((p) => ({ ...p, categories: [] }));
-                }
-              }}
-              skuDetail={skuDetail}
-              onSelectSku={setSelectedSku}
-              onCloseSku={() => setSelectedSku(null)}
-            />
-          )}
-
-          {activeModule === 'replenishment' && (
-            <ReplenishmentIntelligence
-              data={repData}
-              loading={loading.replenishment}
-              error={errors.replenishment}
-              theme={theme}
-              onRetry={() => setReloadTick((t) => t + 1)}
-              actionFilter={repActions}
-              onActionFilterChange={(acts) => {
-                setRepActions(acts);
-                setRepPage(1);
-              }}
-              search={repSearch}
-              onSearchChange={(q) => {
-                setRepSearch(q);
-                setRepPage(1);
-              }}
-              sortBy={repSort.by}
-              onSortChange={(col) =>
-                setRepSort((prev) => ({
-                  by: col,
-                  dir: prev.by === col && prev.dir === 'desc' ? 'asc' : 'desc',
-                }))
-              }
-              onPageChange={setRepPage}
-            />
-          )}
-
-          {activeModule === 'suppliers' && (
-            <SupplierAnalytics
-              data={supData}
-              loading={loading.suppliers}
-              error={errors.suppliers}
-              theme={theme}
-              onRetry={() => setReloadTick((t) => t + 1)}
-              tierFilter={supTiers}
-              onTierFilterChange={setSupTiers}
-              search={supSearch}
-              onSearchChange={setSupSearch}
-            />
-          )}
-
-          {activeModule === 'insights' && (
-            <BusinessInsights
-              data={insData}
-              loading={loading.insights}
-              error={errors.insights}
-              onRetry={() => setReloadTick((t) => t + 1)}
-              onNavigate={setActiveModule}
-            />
-          )}
-        </main>
+              {activeModule === 'import' && (
+                <ImportDataView
+                  datasetStatus={datasetStatus}
+                  onDatasetUpdated={(nextStatus) => {
+                    setDatasetStatus(nextStatus);
+                    if (!nextStatus.imported.available && filters.dataset === 'imported') {
+                      setFilters((p) => ({
+                        ...p,
+                        dataset: 'demo',
+                        warehouses: [],
+                        categories: [],
+                        skus: [],
+                        suppliers: [],
+                      }));
+                    }
+                    setReloadTick((t) => t + 1);
+                  }}
+                  onSwitchToImported={() => {
+                    setFilters((p) => ({
+                      ...p,
+                      dataset: 'imported',
+                      warehouses: [],
+                      categories: [],
+                      skus: [],
+                      suppliers: [],
+                    }));
+                    setActiveModule('executive');
+                  }}
+                />
+              )}
+            </Suspense>
+          </main>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 

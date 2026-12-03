@@ -218,9 +218,9 @@ export function SupplierAnalytics({
                   }
                   className="px-2.5 py-1 rounded text-[11px] font-medium cursor-pointer"
                   style={{
-                    backgroundColor: active ? 'var(--accent-gold-soft)' : 'var(--bg-surface)',
-                    border: `1px solid ${active ? 'var(--accent-gold)' : 'var(--border-subtle)'}`,
-                    color: active ? 'var(--accent-gold)' : 'var(--text-secondary)',
+                    backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-surface)',
+                    border: `1px solid ${active ? 'var(--border-hover)' : 'var(--border-subtle)'}`,
+                    color: active ? 'var(--accent-platinum-strong)' : 'var(--text-secondary)',
                   }}
                 >
                   {t}

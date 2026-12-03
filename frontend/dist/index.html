@@ -4,8 +4,26 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>StockWise — Inventory &amp; Supply Chain Intelligence</title>
-    <script type="module" crossorigin src="/assets/index-DCg3htqp.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-CE0ggHHc.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('stockwise_theme');
+          if (saved === 'light' || saved === 'dark') {
+            document.documentElement.setAttribute('data-theme', saved);
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <script type="module" crossorigin src="/assets/index-Ci6q1Mud.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/vendor_icons-DAyCjn2d.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor_charts-it0ovrkz.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-qSWA3U8-.css">
   </head>
   <body>
     <div id="root"></div>

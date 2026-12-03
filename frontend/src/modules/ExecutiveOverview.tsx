@@ -53,9 +53,11 @@ export function ExecutiveOverview({
   const tooltipStyle = {
     backgroundColor: c.surface,
     border: `1px solid ${c.border}`,
-    borderRadius: 8,
+    borderRadius: 10,
     color: c.text,
     fontSize: 12,
+    boxShadow: '0 10px 26px rgba(0, 0, 0, 0.35)',
+    backdropFilter: 'blur(12px)',
   };
 
   const abcColor = (cls: string) => {
@@ -144,9 +146,9 @@ export function ExecutiveOverview({
             tooltip="Strictly sums shipped_qty * unit_cost; excludes unfulfilled and cancelled orders."
           />
           <KpiCard
-            label="Reorder Alerts (Stat)"
+            label="Reorder Alerts"
             value={fmtNum(k.reorder_alerts_count)}
-            subtext={`+ ${fmtNum(k.expedite_alerts_count)} expedite triggers`}
+            subtext={`Z=1.65 ROP · +${fmtNum(k.expedite_alerts_count)} expedite`}
             tooltip="Pairs at or below Statistical Z=1.65 ROP threshold."
             tone={k.reorder_alerts_count > 0 ? 'warning' : 'success'}
           />
@@ -162,29 +164,39 @@ export function ExecutiveOverview({
 
       {/* Primary Time Series: Inventory Valuation & Monthly Demand */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="sw-card p-4">
+        <div className="sw-card p-5">
           <SectionHeader
             title="Inventory Valuation Trend"
             subtitle="Daily closing ledger valuation across active date range"
           />
           <div className="h-[260px]">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data.valuation_trend}>
+              <AreaChart data={data.valuation_trend} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="swValGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor={c.gold} stopOpacity={0.32} />
-                    <stop offset="95%" stopColor={c.gold} stopOpacity={0.02} />
+                    <stop offset="0%" stopColor={c.gold} stopOpacity={0.28} />
+                    <stop offset="100%" stopColor={c.gold} stopOpacity={0.01} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid stroke={c.grid} strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="date" tick={{ fill: c.muted, fontSize: 11 }} minTickGap={35} />
+                <XAxis
+                  dataKey="date"
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: c.muted, fontSize: 11 }}
+                  minTickGap={38}
+                  dy={6}
+                />
                 <YAxis
+                  axisLine={false}
+                  tickLine={false}
                   tick={{ fill: c.muted, fontSize: 11 }}
                   tickFormatter={(v) => fmtCompact(v)}
-                  width={56}
+                  width={54}
                 />
                 <Tooltip
                   contentStyle={tooltipStyle}
+                  cursor={{ stroke: c.border, strokeWidth: 1, strokeDasharray: '4 4' }}
                   formatter={(v: number) => [fmtNum(v, 2), 'Valuation']}
                 />
                 <Area
@@ -193,27 +205,61 @@ export function ExecutiveOverview({
                   stroke={c.gold}
                   strokeWidth={2}
                   fill="url(#swValGrad)"
+                  activeDot={{ r: 4, fill: c.text, stroke: c.gold, strokeWidth: 2 }}
                 />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        <div className="sw-card p-4">
+        <div className="sw-card p-5">
           <SectionHeader
             title="Monthly Demand Fulfillment Trend"
             subtitle="Shipped units vs. unfulfilled stockout demand"
           />
           <div className="h-[260px]">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data.monthly_demand_trend}>
+              <BarChart data={data.monthly_demand_trend} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="swShipGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={c.blue} stopOpacity={0.95} />
+                    <stop offset="100%" stopColor={c.blue} stopOpacity={0.45} />
+                  </linearGradient>
+                </defs>
                 <CartesianGrid stroke={c.grid} strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="year_month" tick={{ fill: c.muted, fontSize: 11 }} />
-                <YAxis tick={{ fill: c.muted, fontSize: 11 }} tickFormatter={(v) => fmtCompact(v)} width={50} />
-                <Tooltip contentStyle={tooltipStyle} />
-                <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="shipped_units" name="Shipped Units" fill={c.blue} radius={[3, 3, 0, 0]} />
-                <Bar dataKey="unfulfilled_units" name="Unfulfilled (Stockout)" fill={c.critical} radius={[3, 3, 0, 0]} />
+                <XAxis
+                  dataKey="year_month"
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: c.muted, fontSize: 11 }}
+                  dy={6}
+                />
+                <YAxis
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: c.muted, fontSize: 11 }}
+                  tickFormatter={(v) => fmtCompact(v)}
+                  width={48}
+                />
+                <Tooltip
+                  contentStyle={tooltipStyle}
+                  cursor={{ fill: 'rgba(199, 208, 216, 0.06)' }}
+                />
+                <Legend wrapperStyle={{ fontSize: 11, paddingTop: 6 }} />
+                <Bar
+                  dataKey="shipped_units"
+                  name="Shipped Units"
+                  fill="url(#swShipGrad)"
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={22}
+                />
+                <Bar
+                  dataKey="unfulfilled_units"
+                  name="Unfulfilled (Stockout)"
+                  fill={c.critical}
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={14}
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -222,22 +268,45 @@ export function ExecutiveOverview({
 
       {/* Breakdowns: Warehouse Comparison, ABC Value & Stock Health */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="sw-card p-4">
+        <div className="sw-card p-5">
           <SectionHeader
             title="Warehouse Inventory Comparison"
             subtitle="Click a bar to drill down to that warehouse"
           />
           <div className="h-[240px]">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data.warehouse_comparison}>
+              <BarChart data={data.warehouse_comparison} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="swWhGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={c.gold} stopOpacity={0.92} />
+                    <stop offset="100%" stopColor={c.gold} stopOpacity={0.38} />
+                  </linearGradient>
+                </defs>
                 <CartesianGrid stroke={c.grid} strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="warehouse_code" tick={{ fill: c.muted, fontSize: 11 }} />
-                <YAxis tick={{ fill: c.muted, fontSize: 11 }} tickFormatter={(v) => fmtCompact(v)} width={52} />
-                <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => [fmtNum(v, 2), 'Valuation']} />
+                <XAxis
+                  dataKey="warehouse_code"
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: c.muted, fontSize: 11 }}
+                  dy={6}
+                />
+                <YAxis
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: c.muted, fontSize: 11 }}
+                  tickFormatter={(v) => fmtCompact(v)}
+                  width={50}
+                />
+                <Tooltip
+                  contentStyle={tooltipStyle}
+                  cursor={{ fill: 'rgba(199, 208, 216, 0.06)' }}
+                  formatter={(v: number) => [fmtNum(v, 2), 'Valuation']}
+                />
                 <Bar
                   dataKey="inventory_value"
-                  fill={c.gold}
-                  radius={[4, 4, 0, 0]}
+                  fill="url(#swWhGrad)"
+                  radius={[5, 5, 0, 0]}
+                  maxBarSize={44}
                   cursor="pointer"
                   onClick={(entry) => {
                     if (entry?.warehouse_code) onDrillWarehouse(String(entry.warehouse_code));
@@ -248,7 +317,7 @@ export function ExecutiveOverview({
           </div>
         </div>
 
-        <div className="sw-card p-4">
+        <div className="sw-card p-5">
           <SectionHeader
             title="Valuation by ABC Class"
             subtitle="Closing stock exposure across annual consumption tiers"
@@ -313,7 +382,7 @@ export function ExecutiveOverview({
               <button
                 onClick={() => onNavigate('insights')}
                 className="text-xs font-medium flex items-center gap-1 cursor-pointer hover:underline"
-                style={{ color: 'var(--accent-gold)' }}
+                style={{ color: 'var(--accent-platinum-strong)' }}
               >
                 All Insights <ArrowRight size={13} />
               </button>
@@ -330,7 +399,7 @@ export function ExecutiveOverview({
               <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
                 {ins.observation}
               </p>
-              <div className="text-[11px] font-medium" style={{ color: 'var(--accent-gold)' }}>
+              <div className="text-[11px] font-medium" style={{ color: 'var(--accent-platinum)' }}>
                 Action: {ins.recommended_action}
               </div>
             </div>
@@ -345,7 +414,7 @@ export function ExecutiveOverview({
               <button
                 onClick={() => onNavigate('replenishment')}
                 className="text-xs font-medium flex items-center gap-1 cursor-pointer hover:underline"
-                style={{ color: 'var(--accent-gold)' }}
+                style={{ color: 'var(--accent-platinum-strong)' }}
               >
                 Open Replenishment <ArrowRight size={13} />
               </button>
@@ -375,7 +444,7 @@ export function ExecutiveOverview({
                   data.critical_alerts.slice(0, 8).map((row) => (
                     <tr key={`${row.warehouse_code}-${row.sku}`} title={row.reason}>
                       <td className="font-medium">{row.warehouse_code}</td>
-                      <td className="font-semibold" style={{ color: 'var(--accent-gold)' }}>
+                      <td className="font-semibold" style={{ color: 'var(--accent-platinum-strong)' }}>
                         {row.sku}
                       </td>
                       <td>{row.category}</td>
