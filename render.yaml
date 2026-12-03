@@ -3,7 +3,7 @@ services:
     name: stockwise-intelligence
     runtime: python
     plan: free
-    buildCommand: pip install -r requirements.txt
+    buildCommand: pip install -r requirements.txt && python -c "from backend.services import ensure_database; ensure_database()"
     startCommand: uvicorn backend.app:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/health
     envVars:
