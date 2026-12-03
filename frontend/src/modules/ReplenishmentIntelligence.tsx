@@ -111,7 +111,7 @@ export function ReplenishmentIntelligence({
       </div>
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
         <KpiCard
           label="MVP Buffer (7-Day Fixed)"
           value={`${fmtNum(s.mvp_total_order_units)} units`}

@@ -307,6 +307,24 @@ class TestFastApiBackendAndReconciliation(unittest.TestCase):
         self.assertEqual(reset_resp.status_code, 200)
         self.assertFalse(reset_resp.json()["status"]["imported"]["available"])
 
+    def test_08_auth_login_success_and_invalid_credentials(self) -> None:
+        ok = requests.post(
+            f"{self.base_url}/api/auth/login",
+            json={"email": "analyst@stockwise.demo", "password": "StockWise2025!"},
+            timeout=10,
+        )
+        self.assertEqual(ok.status_code, 200)
+        body = ok.json()
+        self.assertTrue(body["authenticated"])
+        self.assertEqual(body["user"]["initials"], "DA")
+
+        bad = requests.post(
+            f"{self.base_url}/api/auth/login",
+            json={"email": "analyst@stockwise.demo", "password": "wrong-password"},
+            timeout=10,
+        )
+        self.assertEqual(bad.status_code, 401)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

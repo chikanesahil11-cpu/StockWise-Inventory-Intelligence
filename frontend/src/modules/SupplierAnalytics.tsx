@@ -85,14 +85,16 @@ export function SupplierAnalytics({
         </span>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-        <KpiCard
-          label="Avg Composite Score"
-          value={s.avg_composite_score !== null ? `${s.avg_composite_score.toFixed(1)}` : '—'}
-          subtext={`${s.scored_suppliers}/${s.total_suppliers} eligible suppliers (>=3 POs)`}
-          tooltip="50% OTD + 35% Fill Rate + 15% Delay Penalty (MAX(0, 100 - 5 * avg_delay_days))."
-          tone="gold"
-        />
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3">
+        <div className="col-span-2 lg:col-span-1">
+          <KpiCard
+            label="Avg Composite Score"
+            value={s.avg_composite_score !== null ? `${s.avg_composite_score.toFixed(1)}` : '—'}
+            subtext={`${s.scored_suppliers}/${s.total_suppliers} eligible suppliers (>=3 POs)`}
+            tooltip="50% OTD + 35% Fill Rate + 15% Delay Penalty (MAX(0, 100 - 5 * avg_delay_days))."
+            tone="gold"
+          />
+        </div>
         <KpiCard
           label="Avg On-Time Delivery"
           value={s.avg_otd_rate_pct !== null ? `${s.avg_otd_rate_pct.toFixed(2)}%` : '—'}

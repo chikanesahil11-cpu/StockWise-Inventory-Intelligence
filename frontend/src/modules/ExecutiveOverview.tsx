@@ -22,6 +22,7 @@ import {
   getChartColors,
   KpiCard,
   LoadingState,
+  MobileTableHint,
   SectionHeader,
   StatusBadge,
 } from '../components/UiPrimitives';
@@ -74,6 +75,14 @@ export function ExecutiveOverview({
     return c.critical;
   };
 
+  const healthLabel = (cls: string) => {
+    if (cls === 'NORMAL_OR_FAST') return 'Normal / Fast';
+    if (cls === 'STOCKOUT_CONSTRAINED_LOW_SALES') return 'Stockout Constrained';
+    if (cls === 'SLOW_MOVING') return 'Slow Moving';
+    if (cls === 'ZERO_SALES') return 'Zero Sales';
+    return cls;
+  };
+
   return (
     <div className="space-y-6">
       {/* Executive Question & Primary KPI Grid */}
@@ -89,7 +98,7 @@ export function ExecutiveOverview({
           }
         />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-3">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3">
           <KpiCard
             label="Inventory Valuation"
             value={fmtNum(k.inventory_value, 2)}
@@ -123,9 +132,6 @@ export function ExecutiveOverview({
             tooltip="Share of active warehouse-SKU pairs with Available = 0 vs Physical On-Hand = 0."
             tone={k.availability_stockout_rate_pct > 2 ? 'critical' : 'warning'}
           />
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <KpiCard
             label={`Turnover (${data.lookback_days}d Ann.)`}
             value={k.annualized_turnover !== null ? `${k.annualized_turnover.toFixed(2)}x` : '—'}
@@ -344,24 +350,35 @@ export function ExecutiveOverview({
           </div>
         </div>
 
-        <div className="sw-card p-4">
+        <div className="sw-card p-5 min-w-0">
           <SectionHeader
             title="Stock Health Distribution"
             subtitle={`Observed demand classification (${data.lookback_days}d pairs)`}
           />
           <div className="h-[240px]">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data.stock_health} layout="vertical" margin={{ left: 16 }}>
+              <BarChart data={data.stock_health} layout="vertical" margin={{ left: 4, right: 12, top: 4, bottom: 4 }}>
                 <CartesianGrid stroke={c.grid} strokeDasharray="3 3" horizontal={false} />
-                <XAxis type="number" tick={{ fill: c.muted, fontSize: 11 }} />
+                <XAxis
+                  type="number"
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: c.muted, fontSize: 11 }}
+                />
                 <YAxis
                   type="category"
                   dataKey="classification"
-                  tick={{ fill: c.muted, fontSize: 10 }}
-                  width={132}
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: c.muted, fontSize: 10.5 }}
+                  tickFormatter={(v) => healthLabel(String(v))}
+                  width={126}
                 />
-                <Tooltip contentStyle={tooltipStyle} />
-                <Bar dataKey="pairs" name="Warehouse-SKU Pairs" radius={[0, 4, 4, 0]}>
+                <Tooltip
+                  contentStyle={tooltipStyle}
+                  cursor={{ fill: 'rgba(199, 208, 216, 0.06)' }}
+                />
+                <Bar dataKey="pairs" name="Warehouse-SKU Pairs" radius={[0, 4, 4, 0]} maxBarSize={20}>
                   {data.stock_health.map((row) => (
                     <Cell key={row.classification} fill={healthColor(row.classification)} />
                   ))}
@@ -374,7 +391,7 @@ export function ExecutiveOverview({
 
       {/* Executive Insights & Critical Alerts */}
       <div className="grid grid-cols-1 xl:grid-cols-5 gap-4">
-        <div className="xl:col-span-2 space-y-3">
+        <div className="xl:col-span-2 space-y-3 min-w-0">
           <SectionHeader
             title="Executive Insights"
             subtitle="Rule-based interpretation of current KPI drivers"
@@ -406,7 +423,7 @@ export function ExecutiveOverview({
           ))}
         </div>
 
-        <div className="xl:col-span-3">
+        <div className="xl:col-span-3 min-w-0">
           <SectionHeader
             title="Critical Inventory & Replenishment Alerts"
             subtitle="Highest-priority replenishment triggers under Statistical Z=1.65"
@@ -420,6 +437,7 @@ export function ExecutiveOverview({
               </button>
             }
           />
+          <MobileTableHint />
           <div className="sw-table-wrap">
             <table className="sw-table">
               <thead>

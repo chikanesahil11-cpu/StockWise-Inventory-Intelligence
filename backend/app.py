@@ -68,6 +68,29 @@ class CommitImportRequest(BaseModel):
     validation_id: str = Field(..., min_length=1)
 
 
+class LoginRequest(BaseModel):
+    email: str = Field(..., min_length=3)
+    password: str = Field(..., min_length=1)
+
+
+_DEMO_USERS: dict[str, dict[str, str]] = {
+    "analyst@stockwise.demo": {
+        "password": "StockWise2025!",
+        "name": "Demo Analyst",
+        "email": "analyst@stockwise.demo",
+        "role": "Inventory & BI Analyst",
+        "initials": "DA",
+    },
+    "lead@stockwise.demo": {
+        "password": "StockWise2025!",
+        "name": "Supply Chain Lead",
+        "email": "lead@stockwise.demo",
+        "role": "Supply Chain Manager",
+        "initials": "SC",
+    },
+}
+
+
 def _split_csv_param(value: str | None) -> list[str] | None:
     if not value:
         return None
@@ -96,6 +119,28 @@ def api_health() -> dict[str, Any]:
         "dataset_scale": meta["dataset_scale"],
         "synthetic_notice": meta["synthetic_notice"],
         "datasets": get_dataset_status(),
+    }
+
+
+@app.post("/api/auth/login")
+def api_auth_login(body: LoginRequest):
+    email_key = body.email.strip().lower()
+    record = _DEMO_USERS.get(email_key)
+    if not record or body.password != record["password"]:
+        return JSONResponse(
+            status_code=401,
+            content={
+                "detail": "Invalid email or password. Use analyst@stockwise.demo / StockWise2025! or click Demo Workspace Access."
+            },
+        )
+    return {
+        "authenticated": True,
+        "user": {
+            "name": record["name"],
+            "email": record["email"],
+            "role": record["role"],
+            "initials": record["initials"],
+        },
     }
 
 

@@ -227,6 +227,7 @@ select:focus-visible {
 
 .sw-table-wrap {
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border: 1px solid var(--border-subtle);
   border-radius: 12px;
   background-color: var(--bg-surface);
@@ -255,6 +256,11 @@ select:focus-visible {
   padding: 0.68rem 0.9rem;
   border-bottom: 1px solid var(--border-subtle);
   color: var(--text-primary);
+}
+
+.sw-table tbody td:first-child,
+.sw-table tbody td:nth-child(2) {
+  white-space: nowrap;
 }
 
 .sw-table tbody tr:last-child td {

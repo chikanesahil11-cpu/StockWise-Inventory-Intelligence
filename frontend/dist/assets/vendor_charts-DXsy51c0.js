@@ -1,4 +1,4 @@
-import{r as DO,c as Vi,g as oe,a as N,R as A}from"./vendor_icons-DAyCjn2d.js";var ru={exports:{}},Me={};/**
+import{r as DO,c as Vi,g as oe,a as N,R as A}from"./vendor_icons-BeO7wP6Y.js";var ru={exports:{}},Me={};/**
  * @license React
  * react-dom.production.js
  *

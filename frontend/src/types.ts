@@ -9,6 +9,18 @@ export type ModuleId =
 export type ThemeMode = 'dark' | 'light';
 export type DatasetSource = 'demo' | 'imported';
 
+export interface AuthUser {
+  name: string;
+  email: string;
+  role: string;
+  initials: string;
+}
+
+export interface LoginResponse {
+  authenticated: boolean;
+  user: AuthUser;
+}
+
 export interface GlobalFilters {
   dataset: DatasetSource;
   startDate: string;

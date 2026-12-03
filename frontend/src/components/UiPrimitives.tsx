@@ -66,8 +66,8 @@ export function KpiCard({
             : null;
 
   return (
-    <div className="sw-kpi-card px-4 py-3.5 flex flex-col justify-between min-h-[104px]">
-      <div className="flex items-center justify-between gap-2">
+    <div className="sw-kpi-card px-3 sm:px-4 py-3 sm:py-3.5 flex flex-col justify-between min-h-[92px] sm:min-h-[104px]">
+      <div className="flex items-center justify-between gap-1.5">
         <div className="flex items-center gap-1.5 min-w-0">
           {dotColor && (
             <span
@@ -77,7 +77,7 @@ export function KpiCard({
             />
           )}
           <span
-            className="text-[11px] font-medium uppercase tracking-[0.06em] truncate"
+            className="text-[10.5px] sm:text-[11px] font-medium uppercase tracking-[0.04em] leading-tight"
             style={{ color: 'var(--text-secondary)' }}
           >
             {label}
@@ -96,13 +96,13 @@ export function KpiCard({
         )}
       </div>
       <div
-        className="sw-display text-[22px] sm:text-[24px] font-semibold tabular-nums mt-1.5 tracking-[-0.025em] leading-tight"
+        className="sw-display text-[17px] sm:text-[24px] font-semibold tabular-nums mt-1.5 tracking-[-0.025em] leading-tight truncate"
         style={{ color: 'var(--text-primary)' }}
       >
         {value}
       </div>
       {subtext && (
-        <div className="text-[11px] mt-1.5 tabular-nums truncate" style={{ color: 'var(--text-secondary)' }}>
+        <div className="text-[10.5px] sm:text-[11px] mt-1 sm:mt-1.5 tabular-nums truncate" style={{ color: 'var(--text-secondary)' }}>
           {subtext}
         </div>
       )}
@@ -231,13 +231,13 @@ export function SyntheticNoticeBanner({
         border: '1px solid var(--border-subtle)',
       }}
     >
-      <div className="flex items-center gap-2 min-w-0">
+      <div className="flex items-start sm:items-center gap-2 min-w-0 flex-1">
         {isImported ? (
-          <Database size={14} className="shrink-0" style={{ color: 'var(--status-info)' }} />
+          <Database size={14} className="shrink-0 mt-0.5 sm:mt-0" style={{ color: 'var(--status-info)' }} />
         ) : (
-          <ShieldCheck size={14} className="shrink-0" style={{ color: 'var(--accent-platinum)' }} />
+          <ShieldCheck size={14} className="shrink-0 mt-0.5 sm:mt-0" style={{ color: 'var(--accent-platinum)' }} />
         )}
-        <span className="truncate sm:whitespace-normal">
+        <span className="leading-snug">
           <span
             className="font-semibold"
             style={{ color: isImported ? 'var(--status-info)' : 'var(--accent-platinum-strong)' }}
@@ -253,6 +253,17 @@ export function SyntheticNoticeBanner({
         </span>
       </div>
       <StatusBadge label={`As of ${asOfDate}`} tone={isImported ? 'blue' : 'platinum'} />
+    </div>
+  );
+}
+
+export function MobileTableHint() {
+  return (
+    <div
+      className="text-[11px] mb-1.5 flex items-center justify-end gap-1 sm:hidden"
+      style={{ color: 'var(--text-muted)' }}
+    >
+      <span>Swipe table horizontally →</span>
     </div>
   );
 }

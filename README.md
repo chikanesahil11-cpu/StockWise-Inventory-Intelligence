@@ -71,6 +71,11 @@ src/analytics/                              [Single Validated Business Logic Cor
 | ![React Replenishment Intelligence](docs/screenshots/react_replenishment.png) | ![React Supplier Analytics](docs/screenshots/react_suppliers.png) |
 | **Module 5: Rule-Based Business Insights (Light Theme)** | **Module 6: CSV / Excel Data Import Wizard** |
 | ![React Business Insights Light Mode](docs/screenshots/react_insights_light.png) | ![React Data Import Wizard](docs/screenshots/react_import_data.png) |
+| **Workspace Authentication (Sign-In Gate)** | **Mobile Responsive Layout (`390×844`)** |
+| ![React Login Page](docs/screenshots/react_login.png) | ![React Mobile Overview](docs/screenshots/react_mobile_overview.png) |
+
+- **Workspace Authentication**: Interactive sign-in page (`analyst@stockwise.demo` / `StockWise2025!`, or 1-click Demo Analyst / Supply Chain Lead buttons) backed by `POST /api/auth/login`, session persistence, and sidebar Sign Out.
+- **Mobile-First Responsive Shell**: Dedicated two-row mobile header with full title readability, collapsible filter drawer, darkened navigation scrim, 2-column KPI grid, full-width horizontal Stock Health Y-axis formatting, and scrollable table swipe hints.
 
 - **Module 1 — Executive Overview**: Answers *"How healthy is the company's inventory position?"* via valuation, available/reserved/open PO balances, turnover, DIO, stockout rates, valuation trend, monthly demand fulfillment, warehouse comparison, ABC donut, stock health, critical alerts, and executive insights.
 - **Module 2 — Inventory Intelligence**: Answers *"Where is capital trapped, and which products need attention?"* with interactive **Company -> Warehouse -> Category -> Product/SKU** drill-down, ABC Pareto chart, FIFO vs. approximate ageing comparison, dead stock / slow-moving / stockout-constrained slices, sorting, search, pagination, and SKU network inspector.
@@ -134,7 +139,7 @@ StockWise — Inventory Intelligence & Replenishment/
 ├── powerbi/                     # Primary Power BI Desktop (.pbix / .pbip), DAX guide & screenshots
 ├── sql/                         # Normalized operational DDL + Star-Schema SQL views
 ├── src/                         # Core generator, 9-check validator, MVP & Advanced analytics, exporters
-├── tests/                       # 48 automated unit, import, HTTP API & reconciliation tests
+├── tests/                       # 49 automated unit, import, HTTP API & reconciliation tests
 ├── Dockerfile                   # Single-container FastAPI + React + seeded SQLite production image
 ├── render.yaml                  # Render Web Service Blueprint (/api/health check)
 ├── main.py                      # End-to-end CLI data validation, Power BI CSV & Excel MIS pipeline
@@ -189,7 +194,7 @@ StockWise includes both a Docker image ([`Dockerfile`](Dockerfile)) and a Render
 
 ## 9. Quality Assurance & Testing
 
-Run all **48 automated tests** (using isolated temporary SQLite databases and output directories so production deliverables in `outputs/` and `data/stockwise.db` are never overwritten):
+Run all **49 automated tests** (using isolated temporary SQLite databases and output directories so production deliverables in `outputs/` and `data/stockwise.db` are never overwritten):
 
 ```bash
 python -m pytest -v

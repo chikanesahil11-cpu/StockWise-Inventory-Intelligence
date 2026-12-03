@@ -1,4 +1,5 @@
 import type {
+  AuthUser,
   CommitImportResponse,
   DatasetSource,
   DatasetStatusResponse,
@@ -8,12 +9,26 @@ import type {
   ImportSchemaMeta,
   InsightsResponse,
   InventoryIntelligenceResponse,
+  LoginResponse,
   ReplenishmentResponse,
   SkuDetailResponse,
   StagedUploadResponse,
   SuppliersResponse,
   ValidateImportResponse,
 } from './types';
+
+export async function loginUser(email: string, password: string): Promise<AuthUser> {
+  const res = await fetch('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(body.detail || `Authentication failed (${res.status})`);
+  }
+  return (body as LoginResponse).user;
+}
 
 function buildQuery(params: Record<string, string | number | string[] | undefined | null>): string {
   const sp = new URLSearchParams();

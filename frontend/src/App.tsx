@@ -2,15 +2,18 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import {
   BarChart3,
   Boxes,
+  ChevronDown,
   Database,
   Download,
   FileSpreadsheet,
   FileText,
   Lightbulb,
+  LogOut,
   Menu,
   Moon,
   RefreshCw,
   RotateCcw,
+  SlidersHorizontal,
   Sun,
   Truck,
   Upload,
@@ -37,7 +40,9 @@ import {
   UnavailableDatasetNotice,
 } from './components/UiPrimitives';
 import { ExecutiveOverview } from './modules/ExecutiveOverview';
+import { LoginView } from './modules/LoginView';
 import type {
+  AuthUser,
   DatasetSource,
   DatasetStatusResponse,
   ExecutiveOverviewResponse,
@@ -89,10 +94,53 @@ function loadInitialTheme(): ThemeMode {
   return 'dark';
 }
 
+function loadInitialUser(): AuthUser | null {
+  try {
+    const raw =
+      localStorage.getItem('stockwise_auth_user') ||
+      sessionStorage.getItem('stockwise_auth_user');
+    if (raw) {
+      const parsed = JSON.parse(raw) as AuthUser;
+      if (parsed && parsed.email) return parsed;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+}
+
 export function App() {
   const [theme, setTheme] = useState<ThemeMode>(loadInitialTheme);
+  const [authUser, setAuthUser] = useState<AuthUser | null>(loadInitialUser);
   const [activeModule, setActiveModule] = useState<ModuleId>('executive');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
+  const handleAuthenticated = (user: AuthUser, remember: boolean) => {
+    setAuthUser(user);
+    try {
+      if (remember) {
+        localStorage.setItem('stockwise_auth_user', JSON.stringify(user));
+        sessionStorage.removeItem('stockwise_auth_user');
+      } else {
+        sessionStorage.setItem('stockwise_auth_user', JSON.stringify(user));
+        localStorage.removeItem('stockwise_auth_user');
+      }
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const handleLogout = () => {
+    setAuthUser(null);
+    setMobileMenuOpen(false);
+    try {
+      localStorage.removeItem('stockwise_auth_user');
+      sessionStorage.removeItem('stockwise_auth_user');
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const [datasetStatus, setDatasetStatus] = useState<DatasetStatusResponse | null>(null);
   const [meta, setMeta] = useState<FilterMetadata | null>(null);
@@ -363,10 +411,34 @@ export function App() {
   const analyticsNav = NAV_ITEMS.filter((n) => n.id !== 'import');
   const dataNav = NAV_ITEMS.filter((n) => n.id === 'import');
 
+  const activeFilterBadgeCount =
+    filters.warehouses.length +
+    filters.categories.length +
+    filters.skus.length +
+    filters.suppliers.length +
+    (filters.lookbackDays !== 90 ? 1 : 0);
+
+  if (!authUser) {
+    return (
+      <LoginView
+        theme={theme}
+        onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        onAuthenticated={handleAuthenticated}
+      />
+    );
+  }
+
   return (
     <>
       <AmbientGlow />
       <div className="sw-shell min-h-screen flex flex-col lg:flex-row">
+        {mobileMenuOpen && (
+          <div
+            className="fixed inset-0 z-30 bg-black/60 backdrop-blur-[2px] lg:hidden"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-hidden="true"
+          />
+        )}
         {/* Sidebar Navigation */}
         <aside
           className={`fixed inset-y-0 left-0 z-40 w-[248px] shrink-0 transform transition-transform duration-200 lg:static lg:translate-x-0 flex flex-col justify-between border-r ${
@@ -564,28 +636,69 @@ export function App() {
             </div>
           </div>
 
-          <div
-            className="p-4 border-t text-[11px] space-y-1"
-            style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
-          >
-            <div className="flex items-center gap-2">
-              <span
-                className="w-2 h-2 rounded-full shrink-0"
-                style={{
-                  backgroundColor:
-                    filters.dataset === 'imported' ? 'var(--status-info)' : 'var(--status-success)',
-                }}
-              />
-              <strong style={{ color: 'var(--text-primary)' }}>
-                {filters.dataset === 'imported' ? 'User Imported Dataset' : 'Synthetic Demo (Seed 42)'}
-              </strong>
-            </div>
-            {meta && (
-              <div className="tabular-nums pl-4" style={{ color: 'var(--text-muted)' }}>
-                {meta.dataset_scale.snapshot_rows?.toLocaleString()} snapshots ·{' '}
-                {meta.dataset_scale.sales_rows?.toLocaleString()} sales
+          <div className="border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+            {/* Active Dataset Status */}
+            <div
+              className="px-4 py-3 text-[11px] space-y-1 border-b"
+              style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+            >
+              <div className="flex items-center gap-2">
+                <span
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{
+                    backgroundColor:
+                      filters.dataset === 'imported' ? 'var(--status-info)' : 'var(--status-success)',
+                  }}
+                />
+                <strong style={{ color: 'var(--text-primary)' }}>
+                  {filters.dataset === 'imported' ? 'User Imported Dataset' : 'Synthetic Demo (Seed 42)'}
+                </strong>
               </div>
-            )}
+              {meta && (
+                <div className="tabular-nums pl-4" style={{ color: 'var(--text-muted)' }}>
+                  {meta.dataset_scale.snapshot_rows?.toLocaleString()} snapshots ·{' '}
+                  {meta.dataset_scale.sales_rows?.toLocaleString()} sales
+                </div>
+              )}
+            </div>
+
+            {/* Signed-In User & Sign Out */}
+            <div className="px-4 py-3 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0"
+                  style={{
+                    backgroundColor: 'var(--accent-soft)',
+                    border: '1px solid var(--border-hover)',
+                    color: 'var(--accent-platinum-strong)',
+                  }}
+                >
+                  {authUser.initials}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
+                    {authUser.name}
+                  </div>
+                  <div className="text-[10.5px] truncate" style={{ color: 'var(--text-muted)' }}>
+                    {authUser.role}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleLogout}
+                title="Sign out"
+                aria-label="Sign out"
+                className="sw-btn p-2 rounded-lg cursor-pointer shrink-0"
+                style={{
+                  backgroundColor: 'var(--bg-elevated)',
+                  border: '1px solid var(--border-subtle)',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                <LogOut size={14} />
+              </button>
+            </div>
           </div>
         </aside>
 
@@ -593,30 +706,31 @@ export function App() {
         <div className="flex-1 flex flex-col min-w-0">
           {/* Top Frosted Header */}
           <header
-            className="sw-glass-header sticky top-0 z-30 border-b px-4 sm:px-6 h-14 flex items-center justify-between gap-3"
+            className="sw-glass-header sticky top-0 z-30 border-b"
             style={{ borderColor: 'var(--border-subtle)' }}
           >
-            <div className="flex items-center gap-3 min-w-0">
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(true)}
-                className="lg:hidden sw-btn p-2 rounded-lg cursor-pointer"
-                style={{
-                  backgroundColor: 'var(--bg-elevated)',
-                  border: '1px solid var(--border-subtle)',
-                  color: 'var(--text-primary)',
-                }}
-                aria-label="Open menu"
-              >
-                <Menu size={16} />
-              </button>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
+            {/* Primary Top Row */}
+            <div className="px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(true)}
+                  className="lg:hidden sw-btn p-2 rounded-lg cursor-pointer shrink-0"
+                  style={{
+                    backgroundColor: 'var(--bg-elevated)',
+                    border: '1px solid var(--border-subtle)',
+                    color: 'var(--text-primary)',
+                  }}
+                  aria-label="Open menu"
+                >
+                  <Menu size={16} />
+                </button>
+                <div className="min-w-0 flex items-center gap-2">
                   <h1 className="sw-display text-[15px] font-semibold tracking-[-0.015em] truncate">
                     {activeNavMeta.label}
                   </h1>
                   <span
-                    className="hidden md:inline-block text-[11px] px-2 py-0.5 rounded-full font-medium tabular-nums"
+                    className="hidden md:inline-block text-[11px] px-2 py-0.5 rounded-full font-medium tabular-nums shrink-0"
                     style={{
                       backgroundColor: 'var(--bg-elevated)',
                       color: 'var(--text-secondary)',
@@ -627,23 +741,160 @@ export function App() {
                   </span>
                 </div>
               </div>
+
+              {/* Desktop Actions */}
+              <div className="hidden lg:flex items-center gap-2 shrink-0">
+                <div
+                  className="inline-flex rounded-lg p-0.5 text-xs"
+                  style={{
+                    backgroundColor: 'var(--bg-elevated)',
+                    border: '1px solid var(--border-subtle)',
+                  }}
+                  role="group"
+                  aria-label="Dataset source switcher"
+                >
+                  <button
+                    type="button"
+                    onClick={() => switchDataset('demo')}
+                    className="px-2.5 py-1 rounded-md text-[11.5px] font-medium cursor-pointer transition-colors"
+                    style={{
+                      backgroundColor: filters.dataset === 'demo' ? 'var(--accent-soft)' : 'transparent',
+                      color:
+                        filters.dataset === 'demo'
+                          ? 'var(--accent-platinum-strong)'
+                          : 'var(--text-secondary)',
+                    }}
+                  >
+                    Demo Dataset
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => switchDataset('imported')}
+                    className="px-2.5 py-1 rounded-md text-[11.5px] font-medium flex items-center gap-1 cursor-pointer transition-colors"
+                    style={{
+                      backgroundColor:
+                        filters.dataset === 'imported' ? 'var(--accent-soft)' : 'transparent',
+                      color:
+                        filters.dataset === 'imported'
+                          ? 'var(--status-info)'
+                          : 'var(--text-secondary)',
+                    }}
+                  >
+                    <Database size={12} />
+                    <span>{datasetStatus?.imported.available ? 'Imported Data' : 'Imported (Empty)'}</span>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveModule('import')}
+                  className="sw-btn px-3 py-1.5 rounded-lg text-[11.5px] font-semibold flex items-center gap-1.5 cursor-pointer"
+                  style={{
+                    backgroundColor:
+                      activeModule === 'import' ? 'var(--accent-soft)' : 'var(--bg-elevated)',
+                    border: '1px solid var(--border-hover)',
+                    color: 'var(--accent-platinum-strong)',
+                  }}
+                >
+                  <Upload size={13} /> Import Data
+                </button>
+
+                {hasCustomFilters && (
+                  <button
+                    type="button"
+                    onClick={resetAllFilters}
+                    className="sw-btn px-2.5 py-1.5 rounded-lg text-[11.5px] font-medium flex items-center gap-1 cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--bg-elevated)',
+                      border: '1px solid var(--border-subtle)',
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    <RotateCcw size={13} /> Reset
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+                  className="sw-btn px-2.5 py-1.5 rounded-lg text-[11.5px] font-medium flex items-center gap-1.5 cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--bg-elevated)',
+                    border: '1px solid var(--border-subtle)',
+                    color: 'var(--text-primary)',
+                  }}
+                  aria-label="Toggle dark and light theme"
+                >
+                  {theme === 'dark' ? (
+                    <>
+                      <Sun size={13} style={{ color: 'var(--accent-platinum)' }} />
+                      <span>Light Theme</span>
+                    </>
+                  ) : (
+                    <>
+                      <Moon size={13} style={{ color: 'var(--accent-platinum)' }} />
+                      <span>Dark Theme</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {/* Mobile Compact Header Actions (full title room!) */}
+              <div className="flex lg:hidden items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setActiveModule('import')}
+                  aria-label="Import Data"
+                  title="Import Data"
+                  className="sw-btn p-2 rounded-lg cursor-pointer"
+                  style={{
+                    backgroundColor:
+                      activeModule === 'import' ? 'var(--accent-soft)' : 'var(--bg-elevated)',
+                    border: '1px solid var(--border-hover)',
+                    color: 'var(--accent-platinum-strong)',
+                  }}
+                >
+                  <Upload size={15} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+                  aria-label="Toggle dark and light theme"
+                  title="Toggle dark and light theme"
+                  className="sw-btn p-2 rounded-lg cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--bg-elevated)',
+                    border: '1px solid var(--border-subtle)',
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  {theme === 'dark' ? (
+                    <Sun size={15} style={{ color: 'var(--accent-platinum)' }} />
+                  ) : (
+                    <Moon size={15} style={{ color: 'var(--accent-platinum)' }} />
+                  )}
+                </button>
+              </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              {/* Dataset Switcher: Demo vs Imported */}
+            {/* Mobile Secondary Utility Row: Dataset Switcher + Collapsible Filters Toggle */}
+            <div
+              className="lg:hidden px-4 py-2 border-t flex items-center justify-between gap-2"
+              style={{ borderColor: 'var(--border-subtle)' }}
+            >
               <div
-                className="inline-flex rounded-lg p-0.5 text-xs"
+                className="inline-flex rounded-lg p-0.5 text-[11px]"
                 style={{
                   backgroundColor: 'var(--bg-elevated)',
                   border: '1px solid var(--border-subtle)',
                 }}
                 role="group"
-                aria-label="Dataset source switcher"
+                aria-label="Mobile dataset switcher"
               >
                 <button
                   type="button"
                   onClick={() => switchDataset('demo')}
-                  className="px-2.5 py-1 rounded-md text-[11.5px] font-medium cursor-pointer transition-colors"
+                  className="px-2.5 py-1 rounded-md font-medium cursor-pointer"
                   style={{
                     backgroundColor: filters.dataset === 'demo' ? 'var(--accent-soft)' : 'transparent',
                     color:
@@ -652,12 +903,12 @@ export function App() {
                         : 'var(--text-secondary)',
                   }}
                 >
-                  Demo Dataset
+                  Demo
                 </button>
                 <button
                   type="button"
                   onClick={() => switchDataset('imported')}
-                  className="px-2.5 py-1 rounded-md text-[11.5px] font-medium flex items-center gap-1 cursor-pointer transition-colors"
+                  className="px-2.5 py-1 rounded-md font-medium flex items-center gap-1 cursor-pointer"
                   style={{
                     backgroundColor:
                       filters.dataset === 'imported' ? 'var(--accent-soft)' : 'transparent',
@@ -667,66 +918,42 @@ export function App() {
                         : 'var(--text-secondary)',
                   }}
                 >
-                  <Database size={12} />
-                  <span className="hidden sm:inline">
-                    {datasetStatus?.imported.available ? 'Imported Data' : 'Imported (Empty)'}
-                  </span>
-                  <span className="sm:hidden">Imported</span>
+                  <Database size={11} />
+                  <span>{datasetStatus?.imported.available ? 'Imported' : 'Imported (0)'}</span>
                 </button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setActiveModule('import')}
-                className="sw-btn px-3 py-1.5 rounded-lg text-[11.5px] font-semibold flex items-center gap-1.5 cursor-pointer"
-                style={{
-                  backgroundColor:
-                    activeModule === 'import' ? 'var(--accent-soft)' : 'var(--bg-elevated)',
-                  border: '1px solid var(--border-hover)',
-                  color: 'var(--accent-platinum-strong)',
-                }}
-              >
-                <Upload size={13} /> <span className="hidden sm:inline">Import Data</span>
-              </button>
-
-              {hasCustomFilters && (
+              {activeModule !== 'import' && (
                 <button
                   type="button"
-                  onClick={resetAllFilters}
-                  className="sw-btn px-2.5 py-1.5 rounded-lg text-[11.5px] font-medium flex items-center gap-1 cursor-pointer"
+                  onClick={() => setMobileFiltersOpen((v) => !v)}
+                  className="sw-btn px-2.5 py-1 rounded-lg text-[11px] font-medium flex items-center gap-1.5 cursor-pointer"
                   style={{
-                    backgroundColor: 'var(--bg-elevated)',
+                    backgroundColor: mobileFiltersOpen ? 'var(--accent-soft)' : 'var(--bg-elevated)',
                     border: '1px solid var(--border-subtle)',
                     color: 'var(--text-primary)',
                   }}
+                  aria-expanded={mobileFiltersOpen}
                 >
-                  <RotateCcw size={13} /> Reset
+                  <SlidersHorizontal size={12} style={{ color: 'var(--accent-platinum)' }} />
+                  <span>Filters</span>
+                  {activeFilterBadgeCount > 0 && (
+                    <span
+                      className="px-1.5 py-0.2 rounded-full text-[10px] font-semibold tabular-nums"
+                      style={{
+                        backgroundColor: 'var(--accent-soft)',
+                        color: 'var(--accent-platinum-strong)',
+                      }}
+                    >
+                      {activeFilterBadgeCount}
+                    </span>
+                  )}
+                  <ChevronDown
+                    size={12}
+                    className={`transition-transform ${mobileFiltersOpen ? 'rotate-180' : ''}`}
+                  />
                 </button>
               )}
-
-              <button
-                type="button"
-                onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-                className="sw-btn px-2.5 py-1.5 rounded-lg text-[11.5px] font-medium flex items-center gap-1.5 cursor-pointer"
-                style={{
-                  backgroundColor: 'var(--bg-elevated)',
-                  border: '1px solid var(--border-subtle)',
-                  color: 'var(--text-primary)',
-                }}
-                aria-label="Toggle dark and light theme"
-              >
-                {theme === 'dark' ? (
-                  <>
-                    <Sun size={13} style={{ color: 'var(--accent-platinum)' }} />
-                    <span className="hidden md:inline">Light Theme</span>
-                  </>
-                ) : (
-                  <>
-                    <Moon size={13} style={{ color: 'var(--accent-platinum)' }} />
-                    <span className="hidden md:inline">Dark Theme</span>
-                  </>
-                )}
-              </button>
             </div>
           </header>
 
@@ -739,172 +966,191 @@ export function App() {
                 borderColor: 'var(--border-subtle)',
               }}
             >
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[11.5px]">
-                <label className="flex items-center gap-1.5">
-                  <span style={{ color: 'var(--text-muted)' }}>Trend From</span>
-                  <input
-                    type="date"
-                    min={meta?.min_date || '2025-01-01'}
-                    max={filters.asOfDate}
-                    value={filters.startDate}
-                    onChange={(e) =>
-                      setFilters((p) => ({ ...p, startDate: e.target.value || p.startDate }))
-                    }
-                    className="h-7 px-2 rounded-md text-[11.5px] tabular-nums"
-                    style={{
-                      backgroundColor: 'var(--bg-surface)',
-                      border: '1px solid var(--border-subtle)',
-                      color: 'var(--text-primary)',
-                    }}
-                  />
-                </label>
+              <div className={`${mobileFiltersOpen ? 'block' : 'hidden lg:block'} space-y-2.5`}>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-wrap items-center gap-2.5 lg:gap-x-3 lg:gap-y-2 text-[11.5px]">
+                  <label className="flex flex-col lg:flex-row lg:items-center gap-1 lg:gap-1.5">
+                    <span style={{ color: 'var(--text-muted)' }}>Trend From</span>
+                    <input
+                      type="date"
+                      min={meta?.min_date || '2025-01-01'}
+                      max={filters.asOfDate}
+                      value={filters.startDate}
+                      onChange={(e) =>
+                        setFilters((p) => ({ ...p, startDate: e.target.value || p.startDate }))
+                      }
+                      className="h-8 lg:h-7 px-2 rounded-md text-[11.5px] tabular-nums w-full lg:w-auto"
+                      style={{
+                        backgroundColor: 'var(--bg-surface)',
+                        border: '1px solid var(--border-subtle)',
+                        color: 'var(--text-primary)',
+                      }}
+                    />
+                  </label>
 
-                <label className="flex items-center gap-1.5">
-                  <span style={{ color: 'var(--text-muted)' }}>As-Of</span>
-                  <select
-                    value={filters.asOfDate}
-                    onChange={(e) => {
-                      setInvPage(1);
-                      setRepPage(1);
-                      setFilters((p) => ({ ...p, asOfDate: e.target.value }));
-                    }}
-                    className="h-7 px-2 rounded-md text-[11.5px] tabular-nums"
-                    style={{
-                      backgroundColor: 'var(--bg-surface)',
-                      border: '1px solid var(--border-subtle)',
-                      color: 'var(--text-primary)',
-                    }}
-                  >
-                    {(meta?.as_of_dates?.length ? meta.as_of_dates : [filters.asOfDate]).map((d) => (
-                      <option key={d} value={d}>
-                        {d}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                  <label className="flex flex-col lg:flex-row lg:items-center gap-1 lg:gap-1.5">
+                    <span style={{ color: 'var(--text-muted)' }}>As-Of</span>
+                    <select
+                      value={filters.asOfDate}
+                      onChange={(e) => {
+                        setInvPage(1);
+                        setRepPage(1);
+                        setFilters((p) => ({ ...p, asOfDate: e.target.value }));
+                      }}
+                      className="h-8 lg:h-7 px-2 rounded-md text-[11.5px] tabular-nums w-full lg:w-auto"
+                      style={{
+                        backgroundColor: 'var(--bg-surface)',
+                        border: '1px solid var(--border-subtle)',
+                        color: 'var(--text-primary)',
+                      }}
+                    >
+                      {(meta?.as_of_dates?.length ? meta.as_of_dates : [filters.asOfDate]).map((d) => (
+                        <option key={d} value={d}>
+                          {d}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
 
-                <label className="flex items-center gap-1.5">
-                  <span style={{ color: 'var(--text-muted)' }}>Lookback</span>
-                  <select
-                    value={filters.lookbackDays}
-                    onChange={(e) => {
-                      setInvPage(1);
-                      setRepPage(1);
-                      setFilters((p) => ({ ...p, lookbackDays: Number(e.target.value) }));
-                    }}
-                    className="h-7 px-2 rounded-md text-[11.5px]"
-                    style={{
-                      backgroundColor: 'var(--bg-surface)',
-                      border: '1px solid var(--border-subtle)',
-                      color: 'var(--text-primary)',
-                    }}
-                  >
-                    {[30, 60, 90, 120, 180].map((d) => (
-                      <option key={d} value={d}>
-                        {d} Days
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                  <label className="flex flex-col lg:flex-row lg:items-center gap-1 lg:gap-1.5">
+                    <span style={{ color: 'var(--text-muted)' }}>Lookback</span>
+                    <select
+                      value={filters.lookbackDays}
+                      onChange={(e) => {
+                        setInvPage(1);
+                        setRepPage(1);
+                        setFilters((p) => ({ ...p, lookbackDays: Number(e.target.value) }));
+                      }}
+                      className="h-8 lg:h-7 px-2 rounded-md text-[11.5px] w-full lg:w-auto"
+                      style={{
+                        backgroundColor: 'var(--bg-surface)',
+                        border: '1px solid var(--border-subtle)',
+                        color: 'var(--text-primary)',
+                      }}
+                    >
+                      {[30, 60, 90, 120, 180].map((d) => (
+                        <option key={d} value={d}>
+                          {d} Days
+                        </option>
+                      ))}
+                    </select>
+                  </label>
 
-                <label className="flex items-center gap-1.5">
-                  <span style={{ color: 'var(--text-muted)' }}>SKU</span>
-                  <select
-                    value={filters.skus[0] || ''}
-                    onChange={(e) => {
-                      setInvPage(1);
-                      setRepPage(1);
-                      const v = e.target.value;
-                      setFilters((p) => ({ ...p, skus: v ? [v] : [] }));
-                    }}
-                    className="h-7 px-2 rounded-md text-[11.5px] max-w-[136px]"
-                    style={{
-                      backgroundColor: 'var(--bg-surface)',
-                      border: '1px solid var(--border-subtle)',
-                      color: 'var(--text-primary)',
-                    }}
-                  >
-                    <option value="">All SKUs ({meta?.skus?.length || 0})</option>
-                    {(meta?.skus || []).map((s) => (
-                      <option key={s.sku} value={s.sku}>
-                        {s.sku}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                  <label className="flex flex-col lg:flex-row lg:items-center gap-1 lg:gap-1.5">
+                    <span style={{ color: 'var(--text-muted)' }}>SKU</span>
+                    <select
+                      value={filters.skus[0] || ''}
+                      onChange={(e) => {
+                        setInvPage(1);
+                        setRepPage(1);
+                        const v = e.target.value;
+                        setFilters((p) => ({ ...p, skus: v ? [v] : [] }));
+                      }}
+                      className="h-8 lg:h-7 px-2 rounded-md text-[11.5px] w-full lg:max-w-[136px]"
+                      style={{
+                        backgroundColor: 'var(--bg-surface)',
+                        border: '1px solid var(--border-subtle)',
+                        color: 'var(--text-primary)',
+                      }}
+                    >
+                      <option value="">All SKUs ({meta?.skus?.length || 0})</option>
+                      {(meta?.skus || []).map((s) => (
+                        <option key={s.sku} value={s.sku}>
+                          {s.sku}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
 
-                <label className="flex items-center gap-1.5">
-                  <span style={{ color: 'var(--text-muted)' }}>Supplier</span>
-                  <select
-                    value={filters.suppliers[0] || ''}
-                    onChange={(e) => {
-                      setInvPage(1);
-                      setRepPage(1);
-                      const v = e.target.value;
-                      setFilters((p) => ({ ...p, suppliers: v ? [v] : [] }));
-                    }}
-                    className="h-7 px-2 rounded-md text-[11.5px] max-w-[155px]"
-                    style={{
-                      backgroundColor: 'var(--bg-surface)',
-                      border: '1px solid var(--border-subtle)',
-                      color: 'var(--text-primary)',
-                    }}
-                  >
-                    <option value="">All Suppliers ({meta?.suppliers?.length || 0})</option>
-                    {(meta?.suppliers || []).map((s) => (
-                      <option key={s.supplier_code} value={s.supplier_code}>
-                        {s.supplier_code} · {s.supplier_name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                  <label className="col-span-2 sm:col-span-1 flex flex-col lg:flex-row lg:items-center gap-1 lg:gap-1.5">
+                    <span style={{ color: 'var(--text-muted)' }}>Supplier</span>
+                    <select
+                      value={filters.suppliers[0] || ''}
+                      onChange={(e) => {
+                        setInvPage(1);
+                        setRepPage(1);
+                        const v = e.target.value;
+                        setFilters((p) => ({ ...p, suppliers: v ? [v] : [] }));
+                      }}
+                      className="h-8 lg:h-7 px-2 rounded-md text-[11.5px] w-full lg:max-w-[155px]"
+                      style={{
+                        backgroundColor: 'var(--bg-surface)',
+                        border: '1px solid var(--border-subtle)',
+                        color: 'var(--text-primary)',
+                      }}
+                    >
+                      <option value="">All Suppliers ({meta?.suppliers?.length || 0})</option>
+                      {(meta?.suppliers || []).map((s) => (
+                        <option key={s.supplier_code} value={s.supplier_code}>
+                          {s.supplier_code} · {s.supplier_name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
 
-                <div className="flex flex-wrap items-center gap-1">
-                  <span className="mr-0.5" style={{ color: 'var(--text-muted)' }}>
-                    Warehouses
-                  </span>
-                  {(meta?.warehouses || []).map((w) => {
-                    const active = filters.warehouses.includes(w.warehouse_code);
-                    return (
+                  <div className="col-span-2 sm:col-span-3 lg:w-auto flex flex-wrap items-center gap-1.5">
+                    <span className="mr-0.5" style={{ color: 'var(--text-muted)' }}>
+                      Warehouses
+                    </span>
+                    {(meta?.warehouses || []).map((w) => {
+                      const active = filters.warehouses.includes(w.warehouse_code);
+                      return (
+                        <button
+                          key={w.warehouse_code}
+                          type="button"
+                          onClick={() => toggleWarehouse(w.warehouse_code)}
+                          className="h-7 lg:h-6 px-2.5 lg:px-2 rounded-md text-[11px] font-medium cursor-pointer transition-colors"
+                          style={{
+                            backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-surface)',
+                            border: `1px solid ${active ? 'var(--border-hover)' : 'var(--border-subtle)'}`,
+                            color: active ? 'var(--accent-platinum-strong)' : 'var(--text-secondary)',
+                          }}
+                        >
+                          {w.warehouse_code}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="col-span-2 sm:col-span-3 lg:w-auto flex flex-wrap items-center gap-1.5">
+                    <span className="mr-0.5" style={{ color: 'var(--text-muted)' }}>
+                      Categories
+                    </span>
+                    {(meta?.categories || []).map((cat) => {
+                      const active = filters.categories.includes(cat);
+                      return (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => toggleCategory(cat)}
+                          className="h-7 lg:h-6 px-2.5 lg:px-2 rounded-md text-[11px] font-medium cursor-pointer transition-colors"
+                          style={{
+                            backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-surface)',
+                            border: `1px solid ${active ? 'var(--border-hover)' : 'var(--border-subtle)'}`,
+                            color: active ? 'var(--accent-platinum-strong)' : 'var(--text-secondary)',
+                          }}
+                        >
+                          {cat}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {hasCustomFilters && (
+                    <div className="col-span-2 lg:hidden">
                       <button
-                        key={w.warehouse_code}
                         type="button"
-                        onClick={() => toggleWarehouse(w.warehouse_code)}
-                        className="h-6 px-2 rounded-md text-[11px] font-medium cursor-pointer transition-colors"
+                        onClick={resetAllFilters}
+                        className="sw-btn w-full h-8 rounded-md text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
                         style={{
-                          backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-surface)',
-                          border: `1px solid ${active ? 'var(--border-hover)' : 'var(--border-subtle)'}`,
-                          color: active ? 'var(--accent-platinum-strong)' : 'var(--text-secondary)',
+                          backgroundColor: 'var(--bg-elevated)',
+                          border: '1px solid var(--border-subtle)',
+                          color: 'var(--text-primary)',
                         }}
                       >
-                        {w.warehouse_code}
+                        <RotateCcw size={13} /> Reset Active Filters
                       </button>
-                    );
-                  })}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1">
-                  <span className="mr-0.5" style={{ color: 'var(--text-muted)' }}>
-                    Categories
-                  </span>
-                  {(meta?.categories || []).map((cat) => {
-                    const active = filters.categories.includes(cat);
-                    return (
-                      <button
-                        key={cat}
-                        type="button"
-                        onClick={() => toggleCategory(cat)}
-                        className="h-6 px-2 rounded-md text-[11px] font-medium cursor-pointer transition-colors"
-                        style={{
-                          backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-surface)',
-                          border: `1px solid ${active ? 'var(--border-hover)' : 'var(--border-subtle)'}`,
-                          color: active ? 'var(--accent-platinum-strong)' : 'var(--text-secondary)',
-                        }}
-                      >
-                        {cat}
-                      </button>
-                    );
-                  })}
+                    </div>
+                  )}
                 </div>
               </div>
 
