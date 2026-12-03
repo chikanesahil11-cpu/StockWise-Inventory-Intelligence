@@ -12,10 +12,10 @@
 
 | Layer | Deliverable | Role |
 | :--- | :--- | :--- |
-| **Enterprise Web App** | React 19 + TypeScript + Tailwind v4 + Recharts + FastAPI ([`frontend/`](frontend/), [`backend/`](backend/)) | Interactive 5-module BI workspace + 7-step CSV/Excel Data Import wizard (*Dark & Light themes*, persistent theme toggle, ambient cursor glow, lazy route chunking) |
+| **Enterprise Web App (Live)** | [Live React + FastAPI BI App](https://stockwise-intelligence.onrender.com) · [`frontend/`](frontend/) · [`backend/`](backend/) | Interactive 5-module BI workspace + 7-step CSV/Excel Data Import wizard (*Dark & Light themes*, persistent theme toggle, ambient cursor glow, lazy route chunking) |
 | **Primary BI File** | [`powerbi/stockwise_dashboard.pbix`](powerbi/stockwise_dashboard.pbix) | 4-page Power BI Desktop Star-Schema report & DAX measures |
 | **Automated MIS** | [`outputs/mis_reports/stockwise_mis_report_2025-12-31.xlsx`](outputs/mis_reports/stockwise_mis_report_2025-12-31.xlsx) | 6-sheet Excel MIS workbook with live formulas, charts, AutoFilters & risk highlighting |
-| **Hosted Public Demo & PDF** | [Live Streamlit Cloud Demo](https://stockwise-inventory-intelligence-qgithwqvnlxtv8v7pskxe8.streamlit.app/) · [`docs/StockWise_Executive_Report.pdf`](docs/StockWise_Executive_Report.pdf) | Zero-login hosted demonstration & 3-page shareable executive report PDF |
+| **Streamlit Demo & PDF** | [Live Streamlit Cloud Demo](https://stockwise-inventory-intelligence-qgithwqvnlxtv8v7pskxe8.streamlit.app/) · [`docs/StockWise_Executive_Report.pdf`](docs/StockWise_Executive_Report.pdf) | Secondary Streamlit dashboard & 3-page shareable executive report PDF |
 
 ---
 
@@ -203,10 +203,11 @@ python -m src.validation.data_validator
 
 ## 10. Links, Deployment Status & Known Limitations
 
+- **Live Full-Stack Web App (React + FastAPI on Render)**: https://stockwise-intelligence.onrender.com *(Free tier may take ~30–50s to wake on cold start)*
 - **GitHub Repository**: https://github.com/chikanesahil11-cpu/StockWise-Inventory-Intelligence
-- **Hosted Live Demo (No Login Required — Streamlit Cloud)**: https://stockwise-inventory-intelligence-qgithwqvnlxtv8v7pskxe8.streamlit.app/
+- **Hosted Streamlit Demo (No Login Required)**: https://stockwise-inventory-intelligence-qgithwqvnlxtv8v7pskxe8.streamlit.app/
 - **Shareable Executive Report (PDF)**: [`docs/StockWise_Executive_Report.pdf`](docs/StockWise_Executive_Report.pdf)
-- **Full-Stack React + FastAPI Hosting Status**: Verified locally across all 6 views (`1440×900` & mobile `390×844`) in Dark & Light themes, plus end-to-end CSV/XLSX Data Import; [`render.yaml`](render.yaml) and [`Dockerfile`](Dockerfile) are committed for one-click Render Blueprint deployment (no external Render account is signed in locally, so a separate Render URL is not yet provisioned until connected).
+- **Full-Stack Hosting Details**: Deployed via [`render.yaml`](render.yaml) Blueprint on Render Web Service (`uvicorn backend.app:app --host 0.0.0.0 --port $PORT`, `/api/health` readiness check) and verified end-to-end across all 6 views, CSV/XLSX Data Import, and Dark/Light themes.
 - **Known Limitations**:
   - `purchase_receipt_items` carries exact supplier receipt lot dates for `PO_RECEIPT` and `OPENING_BALANCE`, while `RETURN_RESTOCKABLE` (`447` units) and positive `ADJUSTMENT` (`11` units) use `movement_date` as explicit FIFO proxy dates.
   - Suppliers with `< 3` completed POs (`SUP-010`) return `INSUFFICIENT_HISTORY` (`NULL`/`BLANK`) rather than an ungrounded score.
