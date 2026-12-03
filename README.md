@@ -9,9 +9,10 @@
 **StockWise** is an end-to-end **Inventory Intelligence, Replenishment Optimization & BI Analytics Platform** built to unify operational SQLite accounting, statistical supply-chain diagnostics, automated Excel MIS reporting, a 4-page **Power BI Desktop** star-schema dashboard, and an executive **Streamlit + Plotly** web control tower.
 
 Rather than duplicating formulas across tools, StockWise maintains a **single validated Python + SQLite analytical core** (`src/analytics/`) reconciled across every downstream deliverable:
+- **Live Interactive Web App**: [StockWise Executive Control Tower (Streamlit Cloud)](https://stockwise-inventory-intelligence-qgithwqvnlxtv8v7pskxe8.streamlit.app/) (*Midnight Obsidian + Champagne Gold* 6-tab control tower with `As-Of Date`, `Lookback Window`, `Warehouse`, and `Category` filters)
 - **Primary BI Deliverable**: [`powerbi/stockwise_dashboard.pbix`](powerbi/stockwise_dashboard.pbix) (4 report pages, star-schema model, live DAX measures)
 - **Automated Executive Workbook**: [`outputs/mis_reports/stockwise_mis_report_2025-12-31.xlsx`](outputs/mis_reports/stockwise_mis_report_2025-12-31.xlsx) (6 formatted sheets, formulas, charts, AutoFilters, conditional formatting)
-- **Interactive Executive Web App**: [`dashboard/app.py`](dashboard/app.py) (*Midnight Obsidian + Champagne Gold* 6-tab control tower with `As-Of Date`, `Lookback Window`, `Warehouse`, and `Category` filters)
+- **Web App Source**: [`dashboard/app.py`](dashboard/app.py)
 
 ---
 
@@ -183,7 +184,10 @@ Optional CLI flags:
 - `python -m src.validation.data_validator` — Run the 9-point SQLite integrity & ledger reconciliation gate
 - `python -m src.analytics.run_mvp_analytics` / `python -m src.analytics.run_advanced_analytics` — Print CLI analytics summaries
 
-### 3. Launch the Interactive Web Dashboard
+### 3. Launch or Open the Interactive Web Dashboard
+
+**Live Public Demo (Streamlit Community Cloud):**
+Open [https://stockwise-inventory-intelligence-qgithwqvnlxtv8v7pskxe8.streamlit.app/](https://stockwise-inventory-intelligence-qgithwqvnlxtv8v7pskxe8.streamlit.app/) — automatically initializes the deterministic `seed=42` synthetic database on cloud startup with zero local setup required.
 
 **Windows 1-Click Launcher:**
 Double-click [`run_stockwise.bat`](run_stockwise.bat) (verifies Python, required libraries, and `data/stockwise.db`, then launches Streamlit).
