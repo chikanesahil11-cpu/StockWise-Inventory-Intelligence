@@ -9,7 +9,14 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+import sys
 from typing import Any
+
+# Ensure repository root is importable when hosted on Streamlit Community Cloud
+# (where sys.path defaults to dashboard/ rather than the repo root).
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
 
 import pandas as pd
 import plotly.express as px
