@@ -5,9 +5,15 @@ numpy>=2.0.0
 # Excel MIS Reporting
 openpyxl>=3.1.2
 
-# Testing
-pytest>=8.0.0
+# FastAPI Backend Serving React BI App
+fastapi>=0.115.0
+uvicorn>=0.30.0
+pydantic>=2.8.0
 
-# Optional Secondary Web App (Power BI Desktop .pbix is the primary BI deliverable)
+# Testing & HTTP verification
+pytest>=8.0.0
+requests>=2.32.0
+
+# Legacy / Cloud Hosted Streamlit Web App
 streamlit>=1.38.0
 plotly>=5.24.0

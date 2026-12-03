@@ -1,0 +1,125 @@
+@import "tailwindcss";
+
+:root,
+[data-theme="dark"] {
+  --bg-main: #0B0F14;
+  --bg-surface: #131A22;
+  --bg-elevated: #1A232D;
+  --border-subtle: #293440;
+  --accent-gold: #D6B875;
+  --accent-gold-soft: rgba(214, 184, 117, 0.14);
+  --text-primary: #F3F1EB;
+  --text-secondary: #A5ADB7;
+  --accent-blue: #8FA9C4;
+  --status-success: #6EAD8A;
+  --status-warning: #D9A65A;
+  --status-critical: #D97979;
+  --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="light"] {
+  --bg-main: #F5F4F0;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #EEECE6;
+  --border-subtle: #E2DED4;
+  --accent-gold: #A98B4E;
+  --accent-gold-soft: rgba(169, 139, 78, 0.14);
+  --text-primary: #20242B;
+  --text-secondary: #707782;
+  --accent-blue: #4E729A;
+  --status-success: #3E825E;
+  --status-warning: #B57F2E;
+  --status-critical: #B84D4D;
+  --card-shadow: 0 1px 3px rgba(32, 36, 43, 0.08);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.sw-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  box-shadow: var(--card-shadow);
+  transition: border-color 0.15s ease, background-color 0.2s ease;
+}
+
+.sw-card-hover:hover {
+  border-color: var(--accent-gold);
+}
+
+.sw-elevated {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+}
+
+.sw-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background-color: var(--bg-surface);
+}
+
+.sw-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.sw-table thead th {
+  background-color: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+
+.sw-table tbody td {
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+}
+
+.sw-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.sw-table tbody tr:hover {
+  background-color: var(--bg-elevated);
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-main);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-subtle);
+  border-radius: 4px;
+}

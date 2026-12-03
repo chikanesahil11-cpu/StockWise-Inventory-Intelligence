@@ -9,6 +9,10 @@ env/
 .coverage
 htmlcov/
 
+# Frontend dev dependencies
+frontend/node_modules/
+frontend/.vite/
+
 # Database & generated raw data (reproducible via `python main.py`)
 data/*.db
 data/*.db-journal
