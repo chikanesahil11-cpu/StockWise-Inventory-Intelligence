@@ -342,7 +342,8 @@ def _inject_theme_css() -> None:
                 color: {PALETTE["text_primary"]} !important;
                 fill: {PALETTE["gold"]} !important;
             }}
-            .stButton > button {{
+            .stButton > button,
+            .stDownloadButton > button {{
                 background-color: {PALETTE["surface_elevated"]};
                 color: {PALETTE["text_primary"]};
                 border: 1px solid {PALETTE["gold"]};
@@ -350,7 +351,8 @@ def _inject_theme_css() -> None:
                 font-weight: 500;
                 width: 100%;
             }}
-            .stButton > button:hover {{
+            .stButton > button:hover,
+            .stDownloadButton > button:hover {{
                 background-color: {PALETTE["gold"]};
                 color: {PALETTE["bg_main"]};
             }}
@@ -753,6 +755,14 @@ def main() -> None:
             )
         except Exception as exc:  # pragma: no cover - defensive read-only filesystem guard
             st.sidebar.error(f"Export failed: {exc}")
+    pdf_report_path = _REPO_ROOT / "docs" / "StockWise_Executive_Report.pdf"
+    if pdf_report_path.exists():
+        st.sidebar.download_button(
+            label="Download Executive Report (PDF)",
+            data=pdf_report_path.read_bytes(),
+            file_name="StockWise_Executive_Report.pdf",
+            mime="application/pdf",
+        )
     st.sidebar.caption("100% Synthetic Retail Dataset · Seed 42")
 
     tabs = st.tabs(

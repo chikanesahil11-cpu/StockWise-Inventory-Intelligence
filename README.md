@@ -10,6 +10,7 @@
 
 Rather than duplicating formulas across tools, StockWise maintains a **single validated Python + SQLite analytical core** (`src/analytics/`) reconciled across every downstream deliverable:
 - **Live Interactive Web App**: [StockWise Executive Control Tower (Streamlit Cloud)](https://stockwise-inventory-intelligence-qgithwqvnlxtv8v7pskxe8.streamlit.app/) (*Midnight Obsidian + Champagne Gold* 6-tab control tower with `As-Of Date`, `Lookback Window`, `Warehouse`, and `Category` filters)
+- **Executive PDF Portfolio Report**: [`docs/StockWise_Executive_Report.pdf`](docs/StockWise_Executive_Report.pdf) (3-page shareable PDF summary with KPIs, FIFO & ABC diagnostics, Supplier Scorecard, and live screenshots)
 - **Primary BI Deliverable**: [`powerbi/stockwise_dashboard.pbix`](powerbi/stockwise_dashboard.pbix) (4 report pages, star-schema model, live DAX measures)
 - **Automated Executive Workbook**: [`outputs/mis_reports/stockwise_mis_report_2025-12-31.xlsx`](outputs/mis_reports/stockwise_mis_report_2025-12-31.xlsx) (6 formatted sheets, formulas, charts, AutoFilters, conditional formatting)
 - **Web App Source**: [`dashboard/app.py`](dashboard/app.py)
